@@ -118,13 +118,13 @@ Status: Confirmed; catalog contents are Provisional.
 
 The app catalog is a list of coffees and gear maintained by the app team: roasters, coffees (with their roaster), brew methods, brewers, baskets, and grinders, with their [catalog fields](#catalog-fields) filled in. Users do not add to it.
 
-- When adding a coffee or gear item, a subscriber can search the app catalog for that item type and pick an entry instead of typing everything. The entry fills in the form; the user can change any field before saving.
+- When a subscriber adds a coffee or a gear item (roaster, brew method, brewer, basket, or grinder), the app first shows the app catalog search for that item type. Picking an entry opens the form filled in from it; the user can change any field before saving. Entering the item by hand is a button on the search screen, and when nothing matches the search, it starts the form with the searched text as the name.
 - The saved item is the user's own copy, stored on the device like any other item: it can be edited, archived, and deleted, works offline, and does not change when the app catalog changes.
 - Picking a coffee also fills in its roaster: an existing roaster of the same name is used; otherwise the roaster is added when the coffee is saved.
 - Picking a brewer fills in its default brew method when the user has a brew method of that name.
 - A picked basket still needs the user's espresso machine.
 - [Validation](#validation) applies as usual, so picking an item the user already has is refused as a duplicate name.
-- A free user enters everything by hand; the add form tells them the app catalog comes with a subscription.
+- A free user goes straight to the form and enters everything by hand; the form tells them the app catalog comes with a subscription.
 - The app catalog needs a connection.
 
 ## Map of roasters and shops

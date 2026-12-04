@@ -453,3 +453,12 @@ button { cursor: pointer; }
 .cmt-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 8px; }
 .cmt-bar .btn { padding: 9px 20px; }
 #cm-n.over { color: var(--danger); font-weight: 700; }
+.cat-h { font: 600 1.7em/1.1 var(--disp); letter-spacing: -.015em; margin: 4px 0 10px; }
+.small-empty { padding: 22px 8px; }
+.small-empty .btn { margin-top: 6px; }
+.savebar .btn.manual { background: var(--surface); }
+.row-link .tag { white-space: nowrap; flex: none; }
+/* Catalog search: "Add it by hand" stays at the bottom of the screen, even when the list is short. */
+.scroll:has(> .savebar.pinned) { display: flex; flex-direction: column; }
+.scroll:has(> .savebar.pinned) > * { flex: none; }
+.savebar.pinned { margin-top: auto; }

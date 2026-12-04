@@ -197,7 +197,7 @@ const catList = () => {
   return list.length ? list.map(([e, n]) => {
     const have = active(S.type).some(i => i.name.toLowerCase() === e.name.toLowerCase() && (S.type !== 'coffee' || nameOf('roaster', i.roaster).toLowerCase() === e.roaster.toLowerCase()));
     return `<button class="row-link" data-a="pickCatalog" data-i="${n}"><span>${esc(e.name)}${catSub(S.type, e) ? `<span class="muted small block">${esc(catSub(S.type, e))}</span>` : ''}</span>${have ? '<span class="tag">In your list</span>' : '<span class="chev" aria-hidden="true">›</span>'}</button>`;
-  }).join('') : `<p class="muted">No ${T[S.type].many.toLowerCase()} match “${esc(S.catQ)}”. Enter it by hand instead.</p>`;
+  }).join('') : `<div class="empty small-empty"><p class="muted">No ${T[S.type].many.toLowerCase()} in the catalog match “${esc(S.catQ)}”.</p><button class="btn" data-a="manualItem" data-name="${esc(S.catQ.trim())}">Add “${esc(S.catQ.trim())}” by hand</button></div>`;
 };
 // spec: App catalog — an entry becomes a filled-in draft of the user's own item.
 function catalogDraft(type, e) {
@@ -208,10 +208,9 @@ function catalogDraft(type, e) {
   if (type === 'basket') d.machine = S.draft.machine || '';
   return d;
 }
-// The add form's catalog entry point: search for subscribers, a pointer to the subscription for everyone else.
+// Subscribers reach the form from the catalog search (catalogPick), so the form only notes where the values came from.
 const catalogBox = () => sub()
-  ? `<button type="button" class="cat-btn" data-a="openCatalog"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/></svg><span><b>Search the catalog</b><small>Pick a ${esc(T[S.type].one)} instead of typing it</small></span></button>
-    ${S.draft._from ? `<p class="note">Filled in from the catalog: “${esc(S.draft._from)}”. It becomes your own copy; change anything before saving.</p>` : ''}`
+  ? (S.draft._from ? `<p class="note">Filled in from the catalog: “${esc(S.draft._from)}”. It becomes your own copy; change anything before saving.</p>` : '')
   : `<div class="cat-btn locked"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/></svg><span><b>Skip the typing</b><small>Subscribers pick coffees and gear from the catalog.</small></span><button type="button" class="link" data-a="subscribe">Subscribe</button></div>`;
 
 // ----------------------------------------- map (spec: Map of roasters and shops) ---
@@ -555,6 +554,15 @@ const SCREENS = {
       </form>`;
   },
 
+  // spec: App catalog — for subscribers, adding a coffee or gear item starts with the catalog search.
+  catalogPick: () => `${bar('', true)}
+      <h1 class="fs-k">New ${esc(T[S.type].one)}</h1>
+      <h2 class="cat-h">Find it in the catalog</h2>
+      <form data-form="catalog" class="cat-search" role="search" novalidate><label class="field search"><span class="sr">Search the catalog</span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/></svg><input name="q" type="search" value="${esc(S.catQ || '')}" placeholder="Search ${esc(T[S.type].many.toLowerCase())}" autocomplete="off"></label></form>
+      <div class="list" id="cat-list">${catList()}</div>
+      <p class="muted small">Kept up to date by the Coffee Brewers team. Entries shown are sample data.</p>
+      <div class="savebar pinned"><button class="btn ghost full manual" data-a="manualItem">Not in the catalog? Add it by hand</button></div>`,
+
   brewForm: () => {
     const b = S.bid ? brew() : null, d = S.draft;
     if (S.bid && !b) return SCREENS.brews();
@@ -667,7 +675,7 @@ function refreshPreview() {
 }
 const TABS = [['brews', 'Brews'], ['coffees', 'Coffees'], ['gear', 'Gear'], ['map', 'Map'], ['community', 'Community']];
 const TAB_OF = { brews: 'brews', brew: 'brews', brewForm: 'brews', coffees: 'coffees', coffee: 'coffees', gear: 'gear', list: 'gear', form: null, community: 'community', post: 'community', account: 'community', recipeForm: 'community', map: 'map', place: 'map' };
-const NO_TABS = ['form', 'brewForm', 'recipeForm'];
+const NO_TABS = ['form', 'brewForm', 'recipeForm', 'catalogPick'];
 
 // ------------------------------------------------------------ sheets ---
 const SHEETS = {
@@ -687,11 +695,6 @@ const SHEETS = {
     <h2 id="sh-t" tabindex="-1">Allow “Coffee Brewers” to use your location?</h2>
     <p class="muted">Used to show roasters and shops near you. The prototype places you in Sofia.</p>
     <div class="stack"><button class="btn full" data-a="locAllow">${S.platform === 'android' ? 'While using the app' : 'Allow While Using App'}</button><button class="btn ghost full" data-a="locDeny">${S.platform === 'android' ? 'Don’t allow' : 'Don’t Allow'}</button></div>`,
-  catalog: () => `<h2 id="sh-t" tabindex="-1">Catalog · ${esc(T[S.type].many)}</h2>
-    <form data-form="catalog" class="cat-search" role="search" novalidate><label class="field"><span class="sr">Search the catalog</span><input name="q" value="${esc(S.catQ || '')}" placeholder="Search ${esc(T[S.type].many.toLowerCase())}" autocomplete="off"></label></form>
-    <div class="list" id="cat-list">${catList()}</div>
-    <p class="muted small">Kept up to date by the Coffee Brewers team. Entries shown are sample data.</p>
-    <div class="row end"><button class="btn ghost" data-a="closeSheet">Cancel</button></div>`,
   signIn: () => `<h2 id="sh-t" tabindex="-1">Sign in</h2>
     <p class="muted">An account is only needed for the community. Your own brews stay on this phone either way.</p>
     <div class="stack">${['Continue with Apple', 'Continue with Google', 'Continue with email'].map(l => `<button class="btn ghost full" data-a="doSignIn">${l}</button>`).join('')}</div>
@@ -766,7 +769,8 @@ const A = {
   openBrew: t => go('brew', { bid: t.dataset.id }),
   openCoffee: t => go('coffee', { type: 'coffee', id: t.dataset.id }),
   openType: t => go('list', { type: t.dataset.v, id: null }),
-  newItem: t => openItemForm(t.dataset.v),
+  newItem: t => { if (!sub()) return openItemForm(t.dataset.v); S.catQ = ''; S.draft = {}; S.errs = {}; go('catalogPick', { type: t.dataset.v, id: null }); },
+  manualItem: t => { S.draft = t.dataset.name ? { name: t.dataset.name } : {}; S.errs = {}; go('form', { type: S.type, id: null }); },
   editItem: t => openItemForm(t.dataset.v, t.dataset.id),
   newBrew: t => openBrewForm(null, t.dataset.coffee),
   editBrew: () => openBrewForm(S.bid),
@@ -802,12 +806,11 @@ const A = {
   showOnMap: t => { S.mapCoffee = t.dataset.key; S.mapQ = ''; S.mapSel = null; S.near = false; setZoom(1); S.stack = []; go('map', { type: null, id: null, plid: null }, false); },
   // spec: Map — add a place's coffee through the app catalog form.
   addOffered: t => { const e = catCoffee(t.dataset.key); if (!sub() || !e) return; S.draft = catalogDraft('coffee', e); S.errs = {}; go('form', { type: 'coffee', id: null }); },
-  openCatalog: () => { if (!sub()) return; S.catQ = ''; sheet('catalog'); },
   // spec: App catalog — the entry fills the form; the user saves their own copy.
   pickCatalog: t => {
     const e = CATALOG[S.type]?.[+t.dataset.i]; if (!sub() || !e) return;
     const d = catalogDraft(S.type, e);
-    S.draft = d; S.errs = {}; closeSheet(); render(false); $('.name-in')?.focus({ preventScroll: true });
+    S.draft = d; S.errs = {}; go('form', { type: S.type, id: null });
     toast(S.type === 'brewer' && !d.method ? `Filled in. You have no “${e.method}” brew method, so the default method is empty.` : 'Filled in from the catalog. Check it and save.');
   },
   // Community: every action that changes community data checks the subscription (sub()).
@@ -904,7 +907,7 @@ const FORMS = {
     if (d.roaster === '__new') { const r = byName('roaster', d._newRoaster); d.roaster = r ? r.id : 'r' + Date.now(); if (!r) S.items.roaster.push({ id: d.roaster, archived: false, name: d._newRoaster, location: d._newRoasterLoc || '', notes: '' }); }
     const vals = Object.fromEntries(t.fields.map(fd => [fd.k, fd.type === 'num' && d[fd.k] !== '' ? +d[fd.k] : d[fd.k]]));
     if (S.id) Object.assign(item(), vals); else S.items[S.type].push({ id: S.type[0] + Date.now(), archived: false, ...vals });
-    const isNew = !S.id; back(); toast(isNew ? `${t.one[0].toUpperCase() + t.one.slice(1)} added.` : 'Saved.');
+    const isNew = !S.id; if (isNew && S.stack.at(-1)?.screen === 'catalogPick') S.stack.pop(); back(); toast(isNew ? `${t.one[0].toUpperCase() + t.one.slice(1)} added.` : 'Saved.');
   },
   brew: fm => {
     const d = S.draft; S.errs = {};
@@ -1029,7 +1032,8 @@ const REQS = [
   { sec: 'Validation', id: 'V2', text: 'Names are unique per type among non-archived items (any case); coffees per roaster', prov: true, shows: () => !!S.errs.name?.includes('already have'), go: 'coffee-dup' },
   { sec: 'Validation', id: 'V3', text: 'Missing required fields are shown; entered values are kept', prov: true, shows: () => on('brewForm') && (S.errs.coffee || S.errs.method || S.errs.at), go: 'brew-errors' },
   { sec: 'Managing catalog items', id: 'M8', text: 'Unarchiving is refused while an active item has the same name', prov: true, shows: () => false, go: 'archived', how: 'Add a grinder named “Blade grinder”, then unarchive the archived one: it is refused.' },
-  { sec: 'App catalog', id: 'G1', text: 'Subscribers search the app catalog when adding a coffee or gear item; the picked entry fills in the form', shows: () => S.sheet === 'catalog' || (on('form') && !!S.draft._from), go: 'catalog-coffee', how: 'Type “kenya” and pick Kenya Nyeri AA: the form fills in.' },
+  { sec: 'App catalog', id: 'G1', text: 'For subscribers, adding a coffee or gear item opens the catalog search first; a picked entry opens the form filled in', shows: () => on('catalogPick') || (on('form') && !!S.draft._from), go: 'catalog-coffee', how: 'Type “kenya” and pick Kenya Nyeri AA: the form opens filled in.' },
+  { sec: 'App catalog', id: 'G1a', text: 'Adding by hand is a button on the catalog search; with no match it starts the form with the searched name', shows: () => on('catalogPick'), go: 'catalog-coffee', how: 'Search “my local blend”, then press Add … by hand: the form opens with that name.' },
   { sec: 'App catalog', id: 'G2', text: 'The saved item is the user’s own copy on the device, editable like any other', shows: () => on('form') && !!S.draft._from, go: 'catalog-coffee', how: 'Pick an entry, change the roast level, and add it: it appears in Coffees and opens for editing.' },
   { sec: 'App catalog', id: 'G3', text: 'A picked coffee fills in its roaster; a missing roaster is added on save', shows: () => formOf('coffee') && !!S.draft._newRoaster, go: 'catalog-coffee', how: 'Pick Kenya Nyeri AA: Roaster shows “Small Batch Co. (new)”; after saving it is in Gear › Roasters.' },
   { sec: 'App catalog', id: 'G4', text: 'A picked brewer fills in its default method when the user has one of that name; a basket still needs the user’s machine', shows: () => formOf('brewer') || formOf('basket'), go: 'catalog-brewer', how: 'Pick “Stovetop moka pot”: there is no Moka pot method, so the default method stays empty.' },
@@ -1098,8 +1102,8 @@ const JUMPS = { // never deletes, archives or saves on the reviewer's behalf
   place: () => { S.acct = 'sub'; at(['map'], 'place', { plid: 'pl2' }); },
   'coffee-where': () => { S.acct = 'sub'; ensure('coffee', 'c1'); ensure('roaster', 'r1'); at(['coffees'], 'coffee', { type: 'coffee', id: 'c1' }); },
   'coffee-nowhere': () => { S.acct = 'sub'; ensure('coffee', 'c4'); at(['coffees'], 'coffee', { type: 'coffee', id: 'c4' }); },
-  'catalog-coffee': () => { S.acct = 'sub'; itemForm(['coffees'], 'coffee'); S.catQ = ''; S.sheet = 'catalog'; },
-  'catalog-brewer': () => { S.acct = 'sub'; itemForm(['gear', { screen: 'list', type: 'brewer' }], 'brewer'); S.catQ = ''; S.sheet = 'catalog'; },
+  'catalog-coffee': () => { S.acct = 'sub'; S.catQ = ''; at(['coffees'], 'catalogPick', { type: 'coffee' }); },
+  'catalog-brewer': () => { S.acct = 'sub'; S.catQ = ''; at(['gear', { screen: 'list', type: 'brewer' }], 'catalogPick', { type: 'brewer' }); },
   'catalog-free': () => { S.acct = 'none'; itemForm(['coffees'], 'coffee'); },
   'community-locked': () => { S.acct = 'none'; at([], 'community'); },
   'community-signed': () => { S.acct = 'free'; at([], 'community'); },
