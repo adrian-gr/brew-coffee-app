@@ -93,7 +93,7 @@ function reset() {
   Object.assign(S, view, seed(), {
     device: 'phone', orient: 'portrait', screen: 'brews', type: null, id: null, bid: null, stack: [],
     sheet: null, showArch: false, draft: {}, errs: {}, jumped: null,
-    pid: null, filter: 'all', react: {}, blocked: [], failNext: false, paying: false, payErr: false, after: null, shareBid: null, shareNotes: false,
+    pid: null, uid: null, follows: ['u2'], filter: 'all', react: {}, blocked: [], failNext: false, paying: false, payErr: false, after: null, shareBid: null, shareNotes: false,
     plid: null, mapSel: null, mapCoffee: '', mapQ: '', near: false, loc: 'ask', mz: 1, mc: [241, 165],
   });
 }
@@ -292,7 +292,15 @@ const STORE = () => S.platform === 'android' ? 'Google Play' : 'App Store';
 const post = (id = S.pid) => S.posts.find(p => p.id === id);
 const mine = p => p?.by === ME.id;
 const count = (p, r) => p[r] + (S.react[p.id] === r ? 1 : 0);
-const feed = () => byNewest(S.posts.filter(p => !S.blocked.includes(p.by) && (S.filter === 'all' || p.kind === S.filter)));
+const feed = () => byNewest(S.posts.filter(p => !S.blocked.includes(p.by) && (S.filter === 'all' || (S.filter === 'following' ? follows(p.by) : p.kind === S.filter))));
+// spec: Community — following. One-way, no approval. Counts are illustrative and exclude the viewer's own follow.
+const USERS = { u1: { name: 'Lena P.', followers: 124, following: 31 }, u2: { name: 'Tomas R.', followers: 58, following: 40 }, u3: { name: 'Kai M.', followers: 12, following: 7 } };
+const MY_FOLLOWERS = 3; // illustrative
+const follows = id => S.follows.includes(id);
+const followers = id => USERS[id].followers + (follows(id) ? 1 : 0);
+const followBtn = id => id === ME.id || !USERS[id] ? '' : `<button class="btn follow ${follows(id) ? 'ghost' : ''}" data-a="follow" data-id="${id}" aria-label="${follows(id) ? 'Following' : 'Follow'} ${esc(USERS[id].name)}">${follows(id) ? 'Following' : 'Follow'}</button>`;
+const who = x => mine(x) ? 'You' : `<button class="who" data-a="openProfile" data-id="${x.by}">${esc(x.byName)}</button>`;
+const authorStrip = p => mine(p) || !USERS[p.by] ? '' : `<div class="author"><span class="av" aria-hidden="true">${esc(p.byName[0])}</span><span>${who(p)}<span class="muted small block">${plural(followers(p.by), 'follower')}</span></span>${followBtn(p.by)}</div>`;
 const THUMB = '<path d="M7.5 10.5v9h-3v-9zM7.5 10.5l3.6-6.8c1.5 0 2.6 1.1 2.3 2.7l-.7 3.6h5.2a2 2 0 0 1 2 2.4l-1.3 6.2a2 2 0 0 1-2 1.4H7.5"/>';
 // spec: Community — comments: oldest first; blocked users' comments are hidden.
 const cmts = p => (p.comments ||= []).filter(c => !S.blocked.includes(c.by));
@@ -390,15 +398,15 @@ const SCREENS = {
       <section class="hero lock">
         <p class="hero-k">Subscription</p>
         <h2 class="hero-t">Brew alongside other brewers</h2>
-        <ul class="perks"><li>Browse recipes and brews shared by home brewers</li><li>Share your own brews and recipes</li><li>React with thumbs up or thumbs down</li></ul>
+        <ul class="perks"><li>Browse recipes and brews shared by home brewers</li><li>Share your own brews and recipes</li><li>React with thumbs up or thumbs down</li><li>Follow brewers whose taste you share</li></ul>
         <button class="btn crema full" data-a="subscribe">Subscribe</button>
         ${S.acct === 'none' ? '<button class="btn ghost on-dark full" data-a="signIn">Already subscribed? Sign in</button>' : `<p class="hero-m small signed">Signed in as ${esc(ME.name)} · no active subscription</p>`}
       </section>
       <p class="note">Your coffees, gear and brew reports stay on this phone and stay free${S.acct === 'none' ? ', with no account' : ''}.</p>`;
-    const list = feed(), f = [['all', 'All'], ['recipe', 'Recipes'], ['brew', 'Brews']];
+    const list = feed(), f = [['all', 'All'], ['recipe', 'Recipes'], ['brew', 'Brews'], ['following', 'Following']];
     return `<header class="page-h with-av"><div><h1>Community</h1><p class="muted">Recipes and brews from other brewers</p></div>${avatar()}</header>
       <div class="seg" role="group" aria-label="Show">${f.map(([v, l]) => `<button data-a="filter" data-v="${v}" aria-pressed="${S.filter === v}">${l}</button>`).join('')}</div>
-      ${list.length ? list.map(postCard).join('') : empty('Nothing here yet', 'Be the first to share one.')}
+      ${list.length ? list.map(postCard).join('') : S.filter === 'following' ? empty('No posts from people you follow', 'Open a brewer’s name on a post and press Follow.') : empty('Nothing here yet', 'Be the first to share one.')}
       <button class="fab" data-a="shareWhat"><span aria-hidden="true">+</span> Share</button>`;
   },
 
@@ -407,29 +415,40 @@ const SCREENS = {
     const own = mine(p);
     const list = cmts(p), len = (S.cText || '').length;
     const comments = `<section id="comments" aria-labelledby="cm-h"><h2 class="day" id="cm-h">Comments <span class="muted">· ${list.length}</span></h2>
-      ${list.length ? list.map(c => `<div class="cmt"><p class="cmt-h"><b>${mine(c) ? 'You' : esc(c.byName)}</b>${c.by === p.by ? ' <span class="tag">Author</span>' : ''} <span class="muted small">· ${esc(fmtWhen(c.at))}</span></p>
+      ${list.length ? list.map(c => `<div class="cmt"><p class="cmt-h"><b>${who(c)}</b>${c.by === p.by ? ' <span class="tag">Author</span>' : ''} <span class="muted small">· ${esc(fmtWhen(c.at))}</span></p>
         <p class="cmt-t">${esc(c.text)}</p>
         <p class="cmt-a">${mine(c) || own ? `<button class="link danger-link" data-a="askDeleteComment" data-id="${c.id}">Delete</button>` : ''}${mine(c) ? '' : `<button class="link" data-a="reportComment" data-id="${c.id}">Report</button>`}</p></div>`).join('') : '<p class="muted">No comments yet. Start the conversation.</p>'}
       <form data-form="comment" class="cmt-form" novalidate>
         <label class="field"><span class="sr">Comment</span><textarea name="text" rows="2" placeholder="Add a comment as ${esc(ME.name)}" ${inv('comment')}>${esc(S.cText || '')}</textarea></label>
         <div class="cmt-bar"><span class="muted small mono" id="cm-n" aria-live="polite">${len}/${CMAX}</span><button class="btn">Post</button></div>${err('comment')}
       </form></section>`;
-    const tail = comments + (own ? `<button class="btn ghost danger-ink full" data-a="askDeletePost">Delete post</button>`
+    // Reactions close the post: the reader reacts after reading it, right before the comments.
+    const verdict = `<section class="verdict" aria-label="Reactions"><p class="verdict-q">${own ? 'Reactions to your ' + (p.kind === 'brew' ? 'brew' : 'recipe') : `Do you like this ${p.kind === 'brew' ? 'brew' : 'recipe'}?`}</p>${reactRow(p)}</section>`;
+    const tail = verdict + comments + (own ? `<button class="btn ghost danger-ink full" data-a="askDeletePost">Delete post</button>`
       : `<div class="row"><button class="link" data-a="report">Report post</button><button class="link danger-link" data-a="askBlock">Block ${esc(p.byName)}</button></div>`);
-    if (p.kind === 'brew') return `${bar('', true)}
+    if (p.kind === 'brew') return `${bar('', true, authorStrip(p))}
       ${heroBlock(p.roaster || 'Shared brew', esc(p.coffee), `by ${byLine(p)}`, p, p.yLabel)}
-      ${reactRow(p)}
       ${tastingBlock(p)}
       ${p.notes ? `<p class="words">${esc(p.notes)}</p>` : ''}
       <h2 class="day">Coffee</h2>${facts([['Origin', p.origin], ['Process', p.process], ['Roast level', p.roastLevel]])}
       <h2 class="day">Equipment</h2>${facts([['Brew method', p.method], ['Brewer', p.brewer], ['Basket', p.basket], ['Grinder', [p.grinder, p.grind].filter(Boolean).join(' · ')]])}
       ${tail}`;
-    return `${bar('', true)}
+    return `${bar('', true, authorStrip(p))}
       ${heroBlock('Recipe · ' + p.method, esc(p.title), `by ${byLine(p)}`, p, 'Water')}
-      ${reactRow(p)}
       ${facts([['Coffee', p.coffee], ['Grind', p.grind]])}
       ${p.steps ? `<h2 class="day">Steps</h2><ol class="steps">${p.steps.split('\n').filter(Boolean).map(l => `<li>${esc(l)}</li>`).join('')}</ol>` : ''}
       ${tail}`;
+  },
+
+  // spec: Community — following: a profile shows the name, counts and the user's posts.
+  profile: () => {
+    const u = USERS[S.uid]; if (!u || S.blocked.includes(S.uid)) return SCREENS.community();
+    const list = byNewest(S.posts.filter(p => p.by === S.uid));
+    return `${bar('', true)}
+      <section class="acct"><span class="av big" aria-hidden="true">${esc(u.name[0])}</span>
+        <div><h1 class="acct-n">${esc(u.name)}</h1><p class="muted small">${plural(followers(S.uid), 'follower')} · ${u.following} following</p></div>${followBtn(S.uid)}</section>
+      <h2 class="day">Posts <span class="muted">· ${list.length}</span></h2>
+      ${list.length ? list.map(postCard).join('') : '<p class="muted">No posts yet.</p>'}`;
   },
 
   recipeForm: () => {
@@ -461,10 +480,12 @@ const SCREENS = {
   account: () => `${bar('Account', true)}
     <section class="acct">
       <span class="av big" aria-hidden="true">${ME.name[0]}</span>
-      <div><p class="acct-n">${esc(ME.name)}</p><p class="muted small">Display name, shown on your posts</p></div>
+      <div><p class="acct-n">${esc(ME.name)}</p><p class="muted small">Display name, shown on your posts${sub() ? ` · ${plural(MY_FOLLOWERS, 'follower')} · ${S.follows.length} following` : ''}</p></div>
     </section>
     <div class="plan-line ${sub() ? 'on' : ''}"><b>${sub() ? 'Subscribed' : 'Free'}</b><span class="muted small">${sub() ? `Renews 4 January 2027 via the ${STORE()} (illustrative)` : 'No active subscription · no community access'}</span></div>
     ${sub() ? `<button class="btn ghost full" data-a="manageSub">Manage subscription</button>` : '<button class="btn full" data-a="subscribe">Subscribe</button>'}
+    ${sub() ? `<h2 class="day">Following <span class="muted">· ${S.follows.length}</span></h2>
+    <div class="list">${S.follows.length ? S.follows.map(id => `<button class="row-link" data-a="openProfile" data-id="${id}"><span>${esc(USERS[id].name)}</span><span class="muted small">${plural(followers(id), 'follower')} ›</span></button>`).join('') : '<p class="muted">You don’t follow anyone yet.</p>'}</div>` : ''}
     <p class="note">Your coffees, gear and brew reports are on this phone. They are not part of your account and stay when you sign out.</p>
     <button class="btn ghost full" data-a="signOut">Sign out</button>
     <button class="btn ghost danger-ink full" data-a="askDeleteAccount">Delete account</button>`,
@@ -674,7 +695,7 @@ function refreshPreview() {
   if (html) p.outerHTML = html;
 }
 const TABS = [['brews', 'Brews'], ['coffees', 'Coffees'], ['gear', 'Gear'], ['map', 'Map'], ['community', 'Community']];
-const TAB_OF = { brews: 'brews', brew: 'brews', brewForm: 'brews', coffees: 'coffees', coffee: 'coffees', gear: 'gear', list: 'gear', form: null, community: 'community', post: 'community', account: 'community', recipeForm: 'community', map: 'map', place: 'map' };
+const TAB_OF = { brews: 'brews', brew: 'brews', brewForm: 'brews', coffees: 'coffees', coffee: 'coffees', gear: 'gear', list: 'gear', form: null, community: 'community', post: 'community', profile: 'community', account: 'community', recipeForm: 'community', map: 'map', place: 'map' };
 const NO_TABS = ['form', 'brewForm', 'recipeForm', 'catalogPick'];
 
 // ------------------------------------------------------------ sheets ---
@@ -735,7 +756,7 @@ const SHEETS = {
       <div class="row end"><button type="button" class="btn ghost" data-a="closeSheet">Cancel</button><button class="btn">Send report</button></div>
     </form>`,
   block: () => `<h2 id="sh-t" tabindex="-1">Block ${esc(post()?.byName)}?</h2>
-    <p class="muted">You won’t see their posts or comments. They aren’t told.</p>
+    <p class="muted">You won’t see their posts or comments${follows(post()?.by) ? ', and you stop following them' : ''}. They aren’t told.</p>
     <div class="row end"><button class="btn ghost" data-a="closeSheet">Cancel</button><button class="btn danger" data-a="confirmBlock">Block</button></div>`,
   deleteAccount: () => `<h2 id="sh-t" tabindex="-1">Delete your account?</h2>
     <p>Your posts, comments and reactions are deleted from the community. ${sub() ? `Cancel the subscription in your ${STORE()} settings to stop billing.` : ''}</p>
@@ -748,7 +769,7 @@ const SHEETS = {
 
 // ------------------------------------------------------------ navigation ---
 // A small stack: go() pushes the current place, back() pops it; tabs start a new stack.
-const here = () => ({ screen: S.screen, type: S.type, id: S.id, bid: S.bid, pid: S.pid, plid: S.plid });
+const here = () => ({ screen: S.screen, type: S.type, id: S.id, bid: S.bid, pid: S.pid, plid: S.plid, uid: S.uid });
 function go(screen, patch = {}, push = true) {
   if (push) S.stack.push(here());
   Object.assign(S, { screen, sheet: null, jumped: null }, patch); render();
@@ -830,7 +851,7 @@ const A = {
   manageSub: () => toast(`Opens subscription settings in the ${STORE()} (prototype).`),
   signOut: () => { S.acct = 'none'; S.react = {}; S.stack = []; go('community', { pid: null }, false); toast('Signed out. Your brews are still here.'); },
   askDeleteAccount: () => sheet('deleteAccount'),
-  confirmDeleteAccount: () => { S.posts = S.posts.filter(p => !mine(p)); S.posts.forEach(p => { p.comments = (p.comments || []).filter(c => !mine(c)); }); S.react = {}; S.acct = 'none'; S.sheet = null; renderLayer(); S.stack = []; go('community', { pid: null }, false); toast('Account deleted. Your brews are still on this phone.'); },
+  confirmDeleteAccount: () => { S.follows = []; S.posts = S.posts.filter(p => !mine(p)); S.posts.forEach(p => { p.comments = (p.comments || []).filter(c => !mine(c)); }); S.react = {}; S.acct = 'none'; S.sheet = null; renderLayer(); S.stack = []; go('community', { pid: null }, false); toast('Account deleted. Your brews are still on this phone.'); },
   filter: t => { S.filter = t.dataset.v; render(false); $(`[data-a="filter"][data-v="${t.dataset.v}"]`)?.focus({ preventScroll: true }); },
   openPost: t => { if (!sub()) return; S.cText = ''; S.errs = {}; S.scrollTo = t.dataset.to || null; go('post', { pid: t.dataset.id }); },
   askDeleteComment: t => { const p = post(), c = p?.comments.find(c => c.id === t.dataset.id); if (!sub() || !c || !(mine(c) || mine(p))) return; S.cid = c.id; sheet('deleteComment'); },
@@ -855,7 +876,14 @@ const A = {
   confirmDeletePost: () => { S.posts = S.posts.filter(p => p.id !== S.pid); delete S.react[S.pid]; closeSheet(); back(); toast('Post deleted.'); },
   report: () => { if (!sub()) return; S.reportCid = null; S.draft = {}; S.errs = {}; sheet('report'); },
   askBlock: () => sub() && sheet('block'),
-  confirmBlock: () => { const p = post(); if (!sub() || !p) return; S.blocked.push(p.by); closeSheet(); back(); toast(`${p.byName} is blocked. You won’t see their posts.`); },
+  openProfile: t => { if (!sub() || !USERS[t.dataset.id]) return; go('profile', { uid: t.dataset.id }); },
+  follow: t => {
+    const id = t.dataset.id; if (!sub() || !USERS[id] || S.blocked.includes(id)) return;
+    const was = follows(id); S.follows = was ? S.follows.filter(x => x !== id) : [...S.follows, id];
+    render(false); $(`[data-a="follow"][data-id="${id}"]`)?.focus({ preventScroll: true });
+    toast(was ? `Unfollowed ${USERS[id].name}.` : `Following ${USERS[id].name}. Their posts show under Following.`);
+  },
+  confirmBlock: () => { const p = post(); if (!sub() || !p) return; S.blocked.push(p.by); S.follows = S.follows.filter(x => x !== p.by); closeSheet(); back(); toast(`${p.byName} is blocked. You won’t see their posts.`); },
   clearField: t => { S.draft[t.dataset.v] = ''; render(false); },
   pickRoast: t => { S.draft.roastLevel = t.dataset.v; render(false); $(`[data-a="pickRoast"][data-v="${t.dataset.v}"]`)?.focus({ preventScroll: true }); },
 };
@@ -938,8 +966,8 @@ let lastKey = '';
 function render(enter = true) {
   // spec: Plans and accounts — without an active subscription the community shows no shared content.
   if (!sub() && S.screen === 'place') Object.assign(S, { screen: 'map', stack: [], plid: null });
-  if ((!sub() && ['post', 'recipeForm'].includes(S.screen)) || (S.acct === 'none' && S.screen === 'account')) Object.assign(S, { screen: 'community', stack: [], pid: null });
-  const s = SCREENS[S.screen] ? S.screen : 'brews', key = [s, S.type, S.id, S.bid, S.pid, S.plid].join(':');
+  if ((!sub() && ['post', 'recipeForm', 'profile'].includes(S.screen)) || (S.acct === 'none' && S.screen === 'account')) Object.assign(S, { screen: 'community', stack: [], pid: null });
+  const s = SCREENS[S.screen] ? S.screen : 'brews', key = [s, S.type, S.id, S.bid, S.pid, S.plid, S.uid].join(':');
   const y = $('#scroll')?.scrollTop || 0;
   const d = $('#device'); Object.assign(d.dataset, { platform: S.platform, device: S.device, orient: S.orient }); d.classList.toggle('big', S.big);
   const cur = TAB_OF[s] ?? (S.type === 'coffee' ? 'coffees' : 'gear');
@@ -977,7 +1005,7 @@ const FLOW = [
   ['Brew reports', [['brews', 'Brew list'], ['no-brews', 'No brews yet (clears reports)'], ['new-brew', 'New brew report'], ['brew-errors', 'Brew form with errors'], ['espresso-brew', 'New espresso brew (basket)'], ['brew', 'Brew report'], ['brew-cold', 'Cold brew (hours)'], ['brew-archived', 'Report using archived items'], ['edit-brew', 'Edit a brew report'], ['delete-brew', 'Delete a brew report']]],
   ['Coffees', [['coffees', 'Coffee list'], ['coffee', 'Coffee with its reports'], ['new-coffee', 'Add a coffee'], ['coffee-dup', 'Duplicate coffee name']]],
   ['Gear', [['gear', 'Gear overview'], ['grinders', 'Grinders'], ['roaster', 'Edit a roaster'], ['edit-brewer', 'Edit an espresso machine'], ['new-basket', 'Add a basket'], ['delete-unused', 'Delete an unused item'], ['archive-used', 'Delete a used item (archives)'], ['archive-roaster', 'Delete a roaster used by a coffee'], ['archived', 'Archived items, unarchive']]],
-  ['Community', [['community-locked', 'Community, no account (free)'], ['community-signed', 'Community, signed in without subscription'], ['sign-in', 'Sign in'], ['subscribe', 'Subscribe'], ['subscribe-fail', 'Subscribe, purchase fails'], ['feed', 'Community feed'], ['post-brew', 'Shared brew'], ['post-recipe', 'Shared recipe'], ['own-post', 'Your post (delete)'], ['comments', 'Comments on a brew'], ['comment-own', 'Comments on your post'], ['comment-error', 'Empty comment'], ['share-brew', 'Share a brew'], ['write-recipe', 'Write a recipe'], ['recipe-errors', 'Recipe with errors'], ['report', 'Report a post'], ['account', 'Account'], ['delete-account', 'Delete account']]],
+  ['Community', [['community-locked', 'Community, no account (free)'], ['community-signed', 'Community, signed in without subscription'], ['sign-in', 'Sign in'], ['subscribe', 'Subscribe'], ['subscribe-fail', 'Subscribe, purchase fails'], ['feed', 'Community feed'], ['post-brew', 'Shared brew'], ['post-recipe', 'Shared recipe'], ['own-post', 'Your post (delete)'], ['comments', 'Comments on a brew'], ['comment-own', 'Comments on your post'], ['comment-error', 'Empty comment'], ['profile', 'A brewer’s profile (follow)'], ['feed-following', 'Feed: people you follow'], ['share-brew', 'Share a brew'], ['write-recipe', 'Write a recipe'], ['recipe-errors', 'Recipe with errors'], ['report', 'Report a post'], ['account', 'Account'], ['delete-account', 'Delete account']]],
   ['Map', [['map-locked', 'Map, free'], ['map', 'Map of Bulgaria'], ['map-search', 'Search “hill” (shop, roaster, coffee)'], ['map-filter', 'Filtered to one coffee'], ['map-zoom', 'Zoomed in on Sofia'], ['map-near', 'Near me (asks for location)'], ['place', 'A shop and its coffees'], ['coffee-where', 'Coffee: where to buy'], ['coffee-nowhere', 'Coffee not in the catalog']]],
   ['App catalog', [['catalog-coffee', 'Pick a coffee from the catalog'], ['catalog-brewer', 'Pick a brewer from the catalog'], ['catalog-free', 'Add a coffee, free (no catalog)']]],
   ['Display', [['android', 'Android'], ['bigtext', 'Large text']]],
@@ -1003,6 +1031,9 @@ const REQS = [
   { sec: 'Community', id: 'K9', text: 'Comment on any shared brew or recipe: plain text up to 500 characters, shown oldest first with name and time; the feed shows the count', prov: true, shows: () => on('post'), go: 'comments', how: 'Write a comment and press Post: it appears last, and the feed count goes up.' },
   { sec: 'Community', id: 'K10', text: 'Delete your own comment; the post’s author deletes any comment on their post; no editing, replies or comment reactions', prov: true, shows: () => S.sheet === 'deleteComment' || (on('post') && (mine(post()) ? cmts(post()).length > 0 : cmts(post()).some(c => mine(c)))), go: 'comment-own', how: 'On your post, delete Tomas’s comment.' },
   { sec: 'Community', id: 'K11', text: 'An empty comment or one over 500 characters is refused with a message', prov: true, shows: () => on('post') && !!S.errs.comment, go: 'comment-error' },
+  { sec: 'Community', id: 'K12', text: 'Follow and unfollow other users from a post’s author strip or their profile; one-way, no approval, not yourself', prov: true, shows: () => sub() && (on('profile') || (on('post') && !mine(post()))), go: 'profile', how: 'Press Following: it turns back to Follow and the follower count drops.' },
+  { sec: 'Community', id: 'K13', text: 'Author names open a profile with follower and following counts and the user’s posts', prov: true, shows: () => on('profile'), go: 'profile' },
+  { sec: 'Community', id: 'K14', text: 'The feed’s Following filter shows posts by followed users; the account lists who you follow', prov: true, shows: () => sub() && ((on('community') && S.filter === 'following') || on('account')), go: 'feed-following', how: 'Unfollow Tomas from his profile: his posts leave this filter.' },
   { sec: 'Community', id: 'K8', text: 'Report a post or comment with a reason and note; block a user to hide their posts and comments', shows: () => ['report', 'block'].includes(S.sheet), go: 'report', how: 'Send without a reason: an error appears. Then Block from a post.' },
   { sec: 'Managing catalog items', id: 'M1', text: 'Each item type has a list to add, edit and delete items', shows: () => on('list') || on('coffees'), go: 'grinders', how: 'Add, open and edit an item from the list.' },
   { sec: 'Managing catalog items', id: 'M2', text: 'Deleting an unused item removes it after confirmation', shows: () => S.sheet === 'delete' && !usage(S.type, S.id).used, go: 'delete-unused', how: 'Press Delete: the item leaves the list.' },
@@ -1062,7 +1093,7 @@ function ensure(type, id) {
   if (type === 'brew') { if (!brew(id)) S.brews.push(seed().brews.find(b => b.id === id)); return; }
   if (!item(type, id)) S.items[type].push(seed().items[type].find(i => i.id === id));
 }
-const at = (stack, screen, patch = {}) => { S.stack = stack.map(s => typeof s === 'string' ? { screen: s } : s); Object.assign(S, { type: null, id: null, bid: null, pid: null, plid: null, screen }, patch); };
+const at = (stack, screen, patch = {}) => { S.stack = stack.map(s => typeof s === 'string' ? { screen: s } : s); Object.assign(S, { type: null, id: null, bid: null, pid: null, plid: null, uid: null, screen }, patch); };
 const mapReset = () => Object.assign(S, { acct: 'sub', mapCoffee: '', mapQ: '', mapSel: null, near: false, mz: 1, mc: [241, 165] });
 const ensurePost = id => { if (!post(id)) S.posts.push(seed().posts.find(p => p.id === id)); };
 const itemForm = (stack, type, id) => { if (id) ensure(type, id); at(stack, 'form', { type, id: id || null }); S.draft = id ? { ...item(type, id) } : {}; };
@@ -1112,6 +1143,8 @@ const JUMPS = { // never deletes, archives or saves on the reviewer's behalf
   'subscribe-fail': () => { S.acct = 'free'; S.failNext = true; S.payErr = false; at([], 'community'); S.sheet = 'subscribe'; },
   feed: () => { S.acct = 'sub'; S.filter = 'all'; at([], 'community'); },
   'post-brew': () => { S.acct = 'sub'; ensurePost('p1'); at(['community'], 'post', { pid: 'p1' }); },
+  profile: () => { S.acct = 'sub'; ensurePost('p1'); S.blocked = S.blocked.filter(u => u !== 'u1'); at(['community', { screen: 'post', pid: 'p1' }], 'profile', { uid: 'u1' }); },
+  'feed-following': () => { S.acct = 'sub'; S.filter = 'following'; at([], 'community'); },
   'post-recipe': () => { S.acct = 'sub'; ensurePost('p2'); at(['community'], 'post', { pid: 'p2' }); },
   'own-post': () => { S.acct = 'sub'; ensurePost('p4'); at(['community'], 'post', { pid: 'p4' }); },
   'share-brew': () => { S.acct = 'sub'; ensure('brew', 'w2'); at(['brews'], 'brew', { bid: 'w2' }); S.shareBid = 'w2'; S.shareNotes = false; S.sheet = 'shareBrew'; },

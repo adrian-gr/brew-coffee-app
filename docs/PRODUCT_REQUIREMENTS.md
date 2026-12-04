@@ -94,14 +94,14 @@ Status: Confirmed unless a line states otherwise.
 - A subscription is bought as an in-app purchase through the App Store or Google Play. Price and trial are [PD-07](#open-product-decisions).
 - Sign-in methods are [PD-08](#open-product-decisions).
 - An account has a display name, shown on the user's posts.
-- The user can sign out, and can delete their account after confirmation. Deleting an account deletes its posts, comments, and reactions. Neither affects the user's own data on the device.
+- The user can sign out, and can delete their account after confirmation. Deleting an account deletes its posts, comments, reactions, and follows. Neither affects the user's own data on the device.
 - Losing the subscription removes community access; own data is unaffected. What happens to the lapsed subscriber's posts is [PD-09](#open-product-decisions).
 
 ## Community
 
 Subscribers share two kinds of post: a *brew* (a brew report with its result) and a *recipe* (a reusable plan, with no result). Scope is Confirmed; field lists are Provisional.
 
-- The community feed lists posts newest first and can be filtered to all posts, recipes, or brews. Opening a post shows its details.
+- The community feed lists posts newest first and can be filtered to all posts, recipes, brews, or posts by people the user follows. Opening a post shows its details.
 - **Share a brew:** the user picks one of their brew reports. A preview shows what will be published: coffee name, roaster, origin, process, roast level, brew method, brewer, basket, grinder, grind setting, dose, yield or water, ratio, water temperature, brew time, overall rating, and taste attributes. Notes are published only if the user chooses to include them. The post is a copy: later changes to the brew report or catalog items do not change it.
 - **Share a recipe:** fields are title\*, brew method\*, coffee (free text), dose, yield or water, water temperature, brew time, grind (free text), and steps (free text). The form can be pre-filled from one of the user's brew reports. Validation follows [Validation](#validation).
 - The author can delete their own post after confirmation. Editing a post is not in this version (Provisional).
@@ -110,6 +110,12 @@ Subscribers share two kinds of post: a *brew* (a brew report with its result) an
   - A comment is plain text, required, up to 500 characters. Comments show under the post, oldest first, with the author's display name and time. The feed shows each post's comment count.
   - The commenter can delete their own comment, and the post's author can delete any comment on their post, each after confirmation. Editing comments, replies to comments, and reactions on comments are not in this version.
   - Deleting a post deletes its comments. Deleting an account deletes the account's comments.
+- **Following:** a subscriber can follow other users and unfollow them. Scope is Confirmed; the details below are Provisional.
+  - Following is one-way and needs no approval. Users cannot follow themselves.
+  - Follow and unfollow from the author strip on a post or from the user's profile. Author names on posts and comments open the profile.
+  - A profile shows the display name, follower and following counts, and the user's posts, newest first.
+  - The feed's Following filter shows posts by followed users. The account screen lists the users you follow.
+  - Blocking a user also unfollows them. Deleting an account deletes its follows. Notifications are [PD-13](#open-product-decisions).
 - **Safety:** a subscriber can report a post or a comment with a reason and an optional note, and block a user, which hides that user's posts and comments from them. How reports are handled is [PD-10](#open-product-decisions).
 
 ## App catalog
@@ -154,3 +160,4 @@ A map of places that offer coffees: roasters and shops (for example specialty co
 - **PD-10 Moderation:** who reviews reported posts, and what happens to a reported post and its author.
 - **PD-11 App catalog contents:** which coffees and gear the app catalog starts with, and how users can request missing items.
 - **PD-12 Map coverage and place details:** which countries follow Bulgaria, and whether places get opening hours, contact details, or directions.
+- **PD-13 Follow notifications:** whether users are notified of new posts from people they follow, and whether a user is told when someone follows them.
