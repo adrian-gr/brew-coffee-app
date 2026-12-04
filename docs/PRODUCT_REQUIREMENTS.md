@@ -94,7 +94,7 @@ Status: Confirmed unless a line states otherwise.
 - A subscription is bought as an in-app purchase through the App Store or Google Play. Price and trial are [PD-07](#open-product-decisions).
 - Sign-in methods are [PD-08](#open-product-decisions).
 - An account has a display name, shown on the user's posts.
-- The user can sign out, and can delete their account after confirmation. Deleting an account deletes its posts and reactions. Neither affects the user's own data on the device.
+- The user can sign out, and can delete their account after confirmation. Deleting an account deletes its posts, comments, and reactions. Neither affects the user's own data on the device.
 - Losing the subscription removes community access; own data is unaffected. What happens to the lapsed subscriber's posts is [PD-09](#open-product-decisions).
 
 ## Community
@@ -106,7 +106,11 @@ Subscribers share two kinds of post: a *brew* (a brew report with its result) an
 - **Share a recipe:** fields are title\*, brew method\*, coffee (free text), dose, yield or water, water temperature, brew time, grind (free text), and steps (free text). The form can be pre-filled from one of the user's brew reports. Validation follows [Validation](#validation).
 - The author can delete their own post after confirmation. Editing a post is not in this version (Provisional).
 - **Reactions:** a subscriber can give each post one reaction, thumbs up or thumbs down. Choosing the same reaction again removes it; choosing the other one switches it. A post shows the count of each. Authors cannot react to their own posts (Provisional).
-- **Safety:** a subscriber can report a post with a reason and an optional note, and block a user, which hides that user's posts from them. How reported posts are handled is [PD-10](#open-product-decisions).
+- **Comments:** a subscriber can comment on any shared brew or recipe, including their own. Scope is Confirmed; the details below are Provisional.
+  - A comment is plain text, required, up to 500 characters. Comments show under the post, oldest first, with the author's display name and time. The feed shows each post's comment count.
+  - The commenter can delete their own comment, and the post's author can delete any comment on their post, each after confirmation. Editing comments, replies to comments, and reactions on comments are not in this version.
+  - Deleting a post deletes its comments. Deleting an account deletes the account's comments.
+- **Safety:** a subscriber can report a post or a comment with a reason and an optional note, and block a user, which hides that user's posts and comments from them. How reports are handled is [PD-10](#open-product-decisions).
 
 ## App catalog
 
@@ -131,7 +135,9 @@ A map of places that offer coffees: roasters and shops (for example specialty co
 
 - Subscribers have the map; free users see what it offers and how to subscribe. It needs a connection.
 - The map shows each place as a pin, with roasters and shops told apart, and also lists the places. Opening a place shows its kind, name, city, address, and the coffees it offers.
-- The user can filter the map to the places that offer a chosen app-catalog coffee.
+- The user can zoom in and out (pinch, double-tap, or zoom buttons) and move the map by dragging. Pins too close together to tell apart at the current zoom are grouped with a count; choosing a group zooms in on it.
+- **Search:** one search field finds places by the place's name (roaster or shop) or city, or by the name or roaster of a coffee the place offers. The map and the list show only matching places, and a place found through a coffee says which coffee matched.
+- The user can also filter the map to the places that offer a chosen app-catalog coffee, for example from a coffee's *Where to buy*. The filter shows as a removable chip and combines with the search.
 - **Where to buy:** a coffee's detail view lists the places that offer it and can show them on the map. A user's coffee matches an app-catalog coffee with the same name and roaster name, ignoring letter case (Provisional). A coffee with no match shows that no places are listed for it.
 - **Add from a place:** the user can add a coffee a place offers to their own coffees. This opens the new-coffee form filled in from the app catalog, as described there; duplicates are refused as usual.
 - **Near me:** the app asks for location permission only when the user chooses Near me. With permission, the map centres on the user and the list is sorted by distance. Without it, the map shows the whole country and stays usable.
@@ -141,7 +147,7 @@ A map of places that offer coffees: roasters and shops (for example specialty co
 
 - **PD-01 Field details:** confirm the provisional field lists, units, and validation above.
 - **PD-05 Data export and backup:** data is lost with the device unless an export or backup option is added.
-- **PD-06 Further features:** for example statistics, "brew again" from an existing report or a community recipe, photos, comments, TDS and extraction yield.
+- **PD-06 Further features:** for example statistics, "brew again" from an existing report or a community recipe, photos, TDS and extraction yield.
 - **PD-07 Subscription price and trial:** price per period, billing periods offered, and whether there is a free trial.
 - **PD-08 Sign-in methods:** for example Sign in with Apple, Google, email.
 - **PD-09 Lapsed subscriber's posts:** whether they stay visible to the community or are hidden until the user subscribes again.

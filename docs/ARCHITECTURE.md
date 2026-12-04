@@ -11,7 +11,7 @@ The app is an Expo scaffold with a single "Hello world" screen. Sections below d
 A React Native mobile app built with Expo (managed workflow, TypeScript), plus a community backend (not yet chosen, [TD-05](#open-technical-decisions)). Entry point: `index.ts` registers `App.tsx`; app config is in `app.json`.
 
 - **On the device:** the user's own catalog items and brew reports. They are never uploaded.
-- **On the backend:** accounts, community posts, reactions, reports, and blocks. A post is a copy the user chose to publish, not a link to their local data.
+- **On the backend:** accounts, community posts, comments, reactions, reports, and blocks. A post is a copy the user chose to publish, not a link to their local data.
 - **App catalog:** a read-only list of coffees and gear maintained by the app team on the backend. Picking an entry copies it into the user's local catalog; the copy keeps no link to the entry.
 - **Places:** roasters and shops for the [map](PRODUCT_REQUIREMENTS.md#map-of-roasters-and-shops), maintained by the app team on the backend: name, kind (roaster or shop), city, address, coordinates, and the app-catalog coffees offered. A user's coffee is matched to a catalog coffee by name and roaster name, since copies keep no link.
 
@@ -22,7 +22,7 @@ Fields are defined in [Product Requirements](PRODUCT_REQUIREMENTS.md#catalog-fie
 - A brew report references one Coffee and one Brew method, and optionally one Grinder, Brewer, and Basket (only with an espresso-machine Brewer).
 - A Coffee optionally references one Roaster; a Brewer optionally references a default Brew method; a Basket references one Brewer of kind espresso machine.
 - Catalog items carry an archived flag, so items in use (by brew reports or other catalog items) are archived instead of deleted ([delete rule](PRODUCT_REQUIREMENTS.md#managing-catalog-items)).
-- Backend ([community](PRODUCT_REQUIREMENTS.md#community)): an Account (display name, subscription state) authors Posts. A Post has a kind (recipe or brew) and a snapshot of the published fields as text and numbers, with no references to local IDs. A Reaction (up or down) is unique per account and post. A Report references a post; a Block pairs two accounts.
+- Backend ([community](PRODUCT_REQUIREMENTS.md#community)): an Account (display name, subscription state) authors Posts. A Post has a kind (recipe or brew) and a snapshot of the published fields as text and numbers, with no references to local IDs. A Reaction (up or down) is unique per account and post. A Comment belongs to a post and an account. A Report references a post or a comment; a Block pairs two accounts.
 
 ## Structure and dependency direction
 

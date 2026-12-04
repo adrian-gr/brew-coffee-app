@@ -423,3 +423,33 @@ button { cursor: pointer; }
 .offer { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 2px; border-bottom: 1px solid var(--line); }
 .small-btn { padding: 7px 14px; font-size: .88em; }
 .device[data-platform="ios"] .tabs button { padding-left: 2px; padding-right: 2px; }
+.map { cursor: grab; touch-action: none; user-select: none; }
+.map.dragging { cursor: grabbing; }
+.zoom { position: absolute; right: 10px; top: 10px; display: grid; border-radius: 14px; overflow: hidden; box-shadow: 0 4px 12px -4px rgba(31,22,18,.4); }
+.zoom button { width: 36px; height: 36px; border: 0; background: var(--surface); font: 500 1.3em/1 var(--ui); color: var(--ink); }
+.zoom button + button { border-top: 1px solid var(--line); }
+.zoom button:disabled { color: var(--line); cursor: default; }
+.pin.group { width: 32px; height: 32px; margin: -16px 0 0 -16px; border-radius: 50%; background: var(--surface); color: var(--roast); font: 700 .9em var(--mono); box-shadow: 0 0 0 3px var(--crema), 0 6px 12px -4px rgba(31,22,18,.5); }
+.pin.group::before { content: none; }
+.lg.group { background: var(--surface); box-shadow: 0 0 0 2px var(--crema); }
+.legend { flex-wrap: wrap; gap: 6px 16px; }
+.field.search { position: relative; }
+.field.search svg { position: absolute; left: 12px; top: 50%; width: 18px; height: 18px; margin-top: -9px; fill: none; stroke: var(--mute); stroke-width: 2; stroke-linecap: round; }
+.field.search input { padding-left: 38px; }
+.filters { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.fchip { border: 0; border-radius: 999px; padding: 6px 12px; background: var(--roast); color: var(--on-roast); font-weight: 600; font-size: .85em; }
+.fchip span { margin-left: 4px; opacity: .7; }
+
+/* ---------- Comments (spec: Community) ---------- */
+.react .cc { background: none; box-shadow: inset 0 0 0 1px var(--line); }
+#comments { margin-top: 6px; }
+.cmt { padding: 12px 0 8px; border-bottom: 1px solid var(--line); }
+.cmt-h { margin: 0; font-size: .9em; }
+.cmt-t { margin: 4px 0 0; line-height: 1.5; overflow-wrap: anywhere; }
+.cmt-a { display: flex; gap: 14px; margin: 2px 0 0; } .cmt-a .link { font-size: .82em; padding: 2px 0; }
+.cmt-a:empty { display: none; }
+.cmt-form { margin-top: 12px; }
+.cmt-form .field { margin: 0; }
+.cmt-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 8px; }
+.cmt-bar .btn { padding: 9px 20px; }
+#cm-n.over { color: var(--danger); font-weight: 700; }

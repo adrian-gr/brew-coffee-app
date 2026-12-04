@@ -72,11 +72,15 @@ function seed() { // illustrative sample data; covers active, archived, used and
     // spec: Community — posts are copies (text and numbers), never links to local items. Names and counts are illustrative.
     // up/down are other people's reactions; the viewer's own reaction is kept in S.react.
     posts: [
-      { id: 'p1', kind: 'brew', by: 'u1', byName: 'Lena P.', at: '2026-12-04T07:40', coffee: 'Kenya Nyeri AA', roaster: 'Small Batch Co.', origin: 'Kenya', process: 'Washed', roastLevel: 'Light', method: 'Pour-over', brewer: 'V60 02', basket: '', grinder: 'Hand grinder', grind: '22 clicks', dose: 15, yield: 250, yLabel: 'Water', temp: 94, time: 170, rating: 5, acidity: 5, sweetness: 4, bitterness: 1, body: 2, notes: 'Blackcurrant and grapefruit. Bloom for 45 s.', up: 18, down: 1 },
-      { id: 'p2', kind: 'recipe', by: 'u2', byName: 'Tomas R.', at: '2026-12-03T19:10', title: 'Sweet, low-bitterness AeroPress', method: 'Immersion', coffee: 'Any medium roast', dose: 16, yield: 220, temp: 85, time: 120, grind: 'Medium-fine', steps: 'Use the inverted position.\nAdd 220 g of water at 85 °C.\nStir 10 times and steep until 1:30.\nFlip and press for 30 s.', up: 32, down: 4 },
-      { id: 'p3', kind: 'brew', by: 'u3', byName: 'Kai M.', at: '2026-12-02T08:15', coffee: 'Brazil Mogiana', roaster: 'Dock Street Roasters', origin: 'Brazil', process: 'Natural', roastLevel: 'Medium-dark', method: 'Espresso', brewer: 'Dual-boiler machine', basket: '18 g precision basket', grinder: 'Flat-burr grinder', grind: '1.8', dose: 18, yield: 38, yLabel: 'Yield', temp: 93, time: 29, rating: 3, acidity: 1, sweetness: 3, bitterness: 4, body: 5, notes: '', up: 4, down: 6 },
-      { id: 'p4', kind: 'recipe', by: 'me', byName: 'Home Barista', at: '2026-11-30T09:00', title: 'My everyday V60', method: 'Pour-over', coffee: 'Light-roast washed coffees', dose: 15, yield: 250, temp: 96, time: 180, grind: '24 clicks on a hand grinder', steps: 'Bloom with 45 g for 45 s.\nPour to 150 g by 1:15.\nPour to 250 g by 1:45.\nSwirl; drawdown done by 3:00.', up: 9, down: 0 },
-      { id: 'p5', kind: 'recipe', by: 'u1', byName: 'Lena P.', at: '2026-11-28T21:30', title: 'Overnight fridge cold brew', method: 'Cold brew', coffee: 'Medium roast, natural process', dose: 60, yield: 600, temp: 20, time: 57600, grind: 'Coarse', steps: 'Stir the grounds into cold water.\nCover and leave in the fridge for 16 hours.\nFilter twice; dilute 1:1 to serve.', up: 21, down: 2 },
+      { id: 'p1', kind: 'brew', by: 'u1', byName: 'Lena P.', at: '2026-12-04T07:40', coffee: 'Kenya Nyeri AA', roaster: 'Small Batch Co.', origin: 'Kenya', process: 'Washed', roastLevel: 'Light', method: 'Pour-over', brewer: 'V60 02', basket: '', grinder: 'Hand grinder', grind: '22 clicks', dose: 15, yield: 250, yLabel: 'Water', temp: 94, time: 170, rating: 5, acidity: 5, sweetness: 4, bitterness: 1, body: 2, notes: 'Blackcurrant and grapefruit. Bloom for 45 s.', up: 18, down: 1,
+        comments: [{ id: 'cm1', by: 'u2', byName: 'Tomas R.', at: '2026-12-04T08:15', text: 'Tried this with a different Kenyan. 22 clicks was a touch fine on my grinder; 24 was sweeter.' }, { id: 'cm2', by: 'me', byName: 'Home Barista', at: '2026-12-04T09:02', text: 'Thanks for the bloom tip!' }] },
+      { id: 'p2', kind: 'recipe', by: 'u2', byName: 'Tomas R.', at: '2026-12-03T19:10', title: 'Sweet, low-bitterness AeroPress', method: 'Immersion', coffee: 'Any medium roast', dose: 16, yield: 220, temp: 85, time: 120, grind: 'Medium-fine', steps: 'Use the inverted position.\nAdd 220 g of water at 85 °C.\nStir 10 times and steep until 1:30.\nFlip and press for 30 s.', up: 32, down: 4,
+        comments: [{ id: 'cm3', by: 'u1', byName: 'Lena P.', at: '2026-12-03T20:40', text: 'Dropping to 85 °C made a big difference for me too.' }] },
+      { id: 'p3', kind: 'brew', by: 'u3', byName: 'Kai M.', at: '2026-12-02T08:15', coffee: 'Brazil Mogiana', roaster: 'Dock Street Roasters', origin: 'Brazil', process: 'Natural', roastLevel: 'Medium-dark', method: 'Espresso', brewer: 'Dual-boiler machine', basket: '18 g precision basket', grinder: 'Flat-burr grinder', grind: '1.8', dose: 18, yield: 38, yLabel: 'Yield', temp: 93, time: 29, rating: 3, acidity: 1, sweetness: 3, bitterness: 4, body: 5, notes: '', up: 4, down: 6,
+        comments: [{ id: 'cm4', by: 'u1', byName: 'Lena P.', at: '2026-12-02T09:30', text: 'Try a slightly coarser grind: at 1:2.1 in 29 s it often runs bitter.' }] },
+      { id: 'p4', kind: 'recipe', by: 'me', byName: 'Home Barista', at: '2026-11-30T09:00', title: 'My everyday V60', method: 'Pour-over', coffee: 'Light-roast washed coffees', dose: 15, yield: 250, temp: 96, time: 180, grind: '24 clicks on a hand grinder', steps: 'Bloom with 45 g for 45 s.\nPour to 150 g by 1:15.\nPour to 250 g by 1:45.\nSwirl; drawdown done by 3:00.', up: 9, down: 0,
+        comments: [{ id: 'cm5', by: 'u3', byName: 'Kai M.', at: '2026-11-30T12:10', text: 'Clean and easy. Works with naturals too.' }, { id: 'cm6', by: 'u2', byName: 'Tomas R.', at: '2026-12-01T07:55', text: 'What water do you use?' }] },
+      { id: 'p5', kind: 'recipe', by: 'u1', byName: 'Lena P.', at: '2026-11-28T21:30', title: 'Overnight fridge cold brew', method: 'Cold brew', coffee: 'Medium roast, natural process', dose: 60, yield: 600, temp: 20, time: 57600, grind: 'Coarse', steps: 'Stir the grounds into cold water.\nCover and leave in the fridge for 16 hours.\nFilter twice; dilute 1:1 to serve.', up: 21, down: 2, comments: [] },
     ],
   };
 }
@@ -90,7 +94,7 @@ function reset() {
     device: 'phone', orient: 'portrait', screen: 'brews', type: null, id: null, bid: null, stack: [],
     sheet: null, showArch: false, draft: {}, errs: {}, jumped: null,
     pid: null, filter: 'all', react: {}, blocked: [], failNext: false, paying: false, payErr: false, after: null, shareBid: null, shareNotes: false,
-    plid: null, mapSel: null, mapCoffee: '', near: false, loc: 'ask',
+    plid: null, mapSel: null, mapCoffee: '', mapQ: '', near: false, loc: 'ask', mz: 1, mc: [241, 165],
   });
 }
 const item = (type = S.type, id = S.id) => S.items[type]?.find(x => x.id === id);
@@ -215,9 +219,9 @@ const catalogBox = () => sub()
 const ck = e => `${e.name}|${e.roaster}`.toLowerCase();
 const PLACES = [
   { id: 'pl1', kind: 'roaster', name: 'Northbound Roasters', city: 'Sofia', address: '12 Example St, Lozenets', lon: 23.33, lat: 42.67, coffees: ['ethiopia guji hambela|northbound roasters', 'house espresso blend|northbound roasters', 'guatemala huehuetenango|northbound roasters'] },
-  { id: 'pl2', kind: 'shop', name: 'Third Wave Corner', city: 'Sofia', address: '4 Sample Blvd, Center', lon: 23.50, lat: 42.74, coffees: ['kenya nyeri aa|small batch co.', 'ethiopia guji hambela|northbound roasters', 'brazil mogiana|dock street roasters'] },
+  { id: 'pl2', kind: 'shop', name: 'Third Wave Corner', city: 'Sofia', address: '4 Sample Blvd, Center', lon: 23.30, lat: 42.71, coffees: ['kenya nyeri aa|small batch co.', 'ethiopia guji hambela|northbound roasters', 'brazil mogiana|dock street roasters'] },
   { id: 'pl3', kind: 'roaster', name: 'Hill & Kiln', city: 'Plovdiv', address: '8 Demo St, Kapana', lon: 24.75, lat: 42.15, coffees: ['colombia huila|hill & kiln'] },
-  { id: 'pl4', kind: 'shop', name: 'Old Town Beans', city: 'Plovdiv', address: '21 Example St, Old Town', lon: 24.95, lat: 42.20, coffees: ['colombia huila|hill & kiln', 'house espresso blend|northbound roasters'] },
+  { id: 'pl4', kind: 'shop', name: 'Old Town Beans', city: 'Plovdiv', address: '21 Example St, Old Town', lon: 24.73, lat: 42.12, coffees: ['colombia huila|hill & kiln', 'house espresso blend|northbound roasters'] },
   { id: 'pl5', kind: 'shop', name: 'Sea Breeze Coffee', city: 'Varna', address: '3 Sample Sq, Center', lon: 27.92, lat: 43.21, coffees: ['kenya nyeri aa|small batch co.', 'colombia huila|hill & kiln'] },
   { id: 'pl6', kind: 'roaster', name: 'Harbour Roastery', city: 'Burgas', address: '15 Demo Quay', lon: 27.47, lat: 42.50, coffees: ['brazil mogiana|dock street roasters'] },
   { id: 'pl7', kind: 'shop', name: 'Tsarevets Coffee House', city: 'Veliko Tarnovo', address: '7 Example Hill', lon: 25.63, lat: 43.08, coffees: ['ethiopia guji hambela|northbound roasters'] },
@@ -233,24 +237,54 @@ const catCoffee = key => CATALOG.coffee.find(e => ck(e) === key);
 // spec: Map — a user's coffee matches a catalog coffee with the same name and roaster name, ignoring case.
 const coffeeKey = c => c ? `${c.name}|${nameOf('roaster', c.roaster)}`.toLowerCase() : '';
 const sellers = key => PLACES.filter(x => x.coffees.includes(key));
+// spec: Map — search matches a place's name or city, or the name or roaster of a coffee it offers.
+const matchOf = (x, q) => {
+  if (!q || [x.name, x.city].some(v => v.toLowerCase().includes(q))) return { ok: true };
+  const e = x.coffees.map(catCoffee).find(e => e && [e.name, e.roaster].some(v => v.toLowerCase().includes(q)));
+  return e ? { ok: true, via: e.name } : { ok: false };
+};
 const mapPlaces = () => {
-  const list = S.mapCoffee ? sellers(S.mapCoffee) : PLACES;
-  return S.near ? [...list].sort((a, b) => km(ME_AT, [a.lon, a.lat]) - km(ME_AT, [b.lon, b.lat])) : list;
+  const q = (S.mapQ || '').trim().toLowerCase();
+  const list = (S.mapCoffee ? sellers(S.mapCoffee) : PLACES).map(x => ({ x, m: matchOf(x, q) })).filter(r => r.m.ok);
+  return S.near ? list.sort((a, b) => km(ME_AT, [a.x.lon, a.x.lat]) - km(ME_AT, [b.x.lon, b.x.lat])) : list;
 };
 const PIN = { roaster: '<ellipse cx="12" cy="12" rx="4.6" ry="6.4" transform="rotate(30 12 12)"/><path d="M14 6.6c-2.2 1.4-.2 3.6-2 5.4s-.4 4.2-2 5.4"/>', shop: '<path d="M6 9h10v4a5 5 0 0 1-5 5h0a5 5 0 0 1-5-5z"/><path d="M16 10.5h1.2a2.2 2.2 0 0 1 0 4.4H16"/>' };
-const placeSub = x => `${x.kind === 'roaster' ? 'Roaster' : 'Shop'} · ${x.city}${S.near ? ` · ${km(ME_AT, [x.lon, x.lat]).toFixed(x.city === 'Sofia' ? 1 : 0)} km` : ''}`;
+const placeSub = x => `${x.kind === 'roaster' ? 'Roaster' : 'Shop'} · ${x.city}${S.near ? ` · ${km(ME_AT, [x.lon, x.lat]).toFixed(1)} km` : ''}`;
+// spec: Map — zoom (buttons, double-tap; pinch on the phone) and drag to move. S.mz = zoom, S.mc = centre in map units.
+const MAP_W = 482, MAP_H = 330, ZMAX = 16;
+const viewBox = () => {
+  const w = MAP_W / S.mz, h = MAP_H / S.mz, cl = (v, lo, hi) => Math.min(Math.max(v, lo), hi);
+  S.mc = [cl(S.mc[0], w / 2, MAP_W - w / 2), cl(S.mc[1], h / 2, MAP_H - h / 2)];
+  return [S.mc[0] - w / 2, S.mc[1] - h / 2, w, h];
+};
+const setZoom = (z, at) => { S.mz = Math.min(ZMAX, Math.max(1, z)); if (at) S.mc = at; };
 function mapView() {
-  const [ux, uy] = proj(...ME_AT), vb = S.near ? [ux - 110, uy - 75, 220, 150] : [0, 0, 482, 330];
-  const pins = mapPlaces().map(x => { const [px, py] = proj(x.lon, x.lat); return [x, (px - vb[0]) / vb[2] * 100, (py - vb[1]) / vb[3] * 100]; }).filter(([, l, t]) => l >= 0 && l <= 100 && t >= 0 && t <= 100);
+  const vb = viewBox(), [ux, uy] = proj(...ME_AT), k = ($('.map')?.clientWidth || 350) / vb[2]; // screen px per map unit
+  // spec: Map — pins closer than about 20 px are grouped with a count; at the closest zoom every pin shows.
+  const groups = [];
+  for (const { x } of mapPlaces()) {
+    const [px, py] = proj(x.lon, x.lat), g = S.mz < ZMAX && groups.find(g => Math.hypot(g.px - px, g.py - py) * k < 20);
+    if (g) g.items.push(x); else groups.push({ px, py, items: [x] });
+  }
+  const pos = (px, py) => [(px - vb[0]) / vb[2] * 100, (py - vb[1]) / vb[3] * 100];
+  const pins = groups.map(g => {
+    const [l, t] = pos(g.px, g.py); if (l < -3 || l > 103 || t < -3 || t > 103) return '';
+    const st = `style="left:${l.toFixed(2)}%;top:${t.toFixed(2)}%"`;
+    if (g.items.length > 1) return `<button class="pin group" ${st} data-a="zoomGroup" data-x="${g.px.toFixed(1)}" data-y="${g.py.toFixed(1)}" aria-label="${g.items.length} places: ${esc(g.items.map(x => x.name).join(', '))}. Zoom in">${g.items.length}</button>`;
+    const x = g.items[0];
+    return `<button class="pin ${x.kind} ${S.mapSel === x.id ? 'sel' : ''}" ${st} data-a="selPlace" data-id="${x.id}" aria-label="${esc(x.name)}, ${x.kind}, ${esc(x.city)}" aria-pressed="${S.mapSel === x.id}"><svg viewBox="0 0 24 24" aria-hidden="true">${PIN[x.kind]}</svg></button>`;
+  }).join('');
   const cities = [['Sofia', 23.32, 42.70], ['Plovdiv', 24.75, 42.15], ['Varna', 27.92, 43.21], ['Burgas', 27.47, 42.51], ['Veliko Tarnovo', 25.63, 43.08], ['Ruse', 25.96, 43.85]];
-  return `<div class="map ${S.near ? 'near' : ''}">
-    <svg viewBox="${vb.join(' ')}" aria-hidden="true"><path class="land" d="M${BG.map(c => proj(...c).map(n => n.toFixed(1)).join(' ')).join('L')}Z"/>
-      ${cities.map(([n, lo, la]) => { const [x, y] = proj(lo, la); return `<text x="${x + 7}" y="${y + 14}" class="city" font-size="${S.near ? 5.5 : 11}">${n}</text>`; }).join('')}
-      ${S.near ? `<circle cx="${ux}" cy="${uy}" r="3.4" class="me"/><circle cx="${ux}" cy="${uy}" r="9" class="me-halo"/>` : ''}</svg>
-    ${pins.map(([x, l, t]) => `<button class="pin ${x.kind} ${S.mapSel === x.id ? 'sel' : ''}" style="left:${l.toFixed(2)}%;top:${t.toFixed(2)}%" data-a="selPlace" data-id="${x.id}" aria-label="${esc(x.name)}, ${x.kind}, ${esc(x.city)}" aria-pressed="${S.mapSel === x.id}"><svg viewBox="0 0 24 24" aria-hidden="true">${PIN[x.kind]}</svg></button>`).join('')}
-    <p class="map-note">${S.near ? 'Near you (simulated location: Sofia)' : 'Bulgaria'}</p>
+  return `<div class="map" title="Drag to move · double-click to zoom in">
+    <svg viewBox="${vb.map(n => n.toFixed(2)).join(' ')}" aria-hidden="true"><path class="land" d="M${BG.map(c => proj(...c).map(n => n.toFixed(1)).join(' ')).join('L')}Z"/>
+      ${cities.map(([n, lo, la]) => { const [x, y] = proj(lo, la); return `<text x="${x + 6 / k}" y="${y + 12 / k}" class="city" font-size="${(9 / k).toFixed(2)}">${n}</text>`; }).join('')}
+      ${S.near ? `<circle cx="${ux}" cy="${uy}" r="${(12 / k).toFixed(2)}" class="me-halo"/><circle cx="${ux}" cy="${uy}" r="${(5 / k).toFixed(2)}" class="me"/>` : ''}</svg>
+    ${pins}
+    <div class="zoom"><button data-a="zoom" data-v="in" aria-label="Zoom in" ${S.mz >= ZMAX ? 'disabled' : ''}>+</button><button data-a="zoom" data-v="out" aria-label="Zoom out" ${S.mz <= 1 ? 'disabled' : ''}>−</button></div>
+    <p class="map-note">${S.near ? 'Near you (simulated: Sofia)' : 'Bulgaria'}${S.mz > 1 ? ` · ${S.mz}×` : ''}</p>
   </div>`;
 }
+const redrawMap = () => { const m = $('.map'); if (m) m.outerHTML = mapView(); };
 
 // ------------------------------------------- community (spec: Plans and accounts, Community) ---
 const ME = { id: 'me', name: 'Home Barista' }; // illustrative display name
@@ -261,9 +295,14 @@ const mine = p => p?.by === ME.id;
 const count = (p, r) => p[r] + (S.react[p.id] === r ? 1 : 0);
 const feed = () => byNewest(S.posts.filter(p => !S.blocked.includes(p.by) && (S.filter === 'all' || p.kind === S.filter)));
 const THUMB = '<path d="M7.5 10.5v9h-3v-9zM7.5 10.5l3.6-6.8c1.5 0 2.6 1.1 2.3 2.7l-.7 3.6h5.2a2 2 0 0 1 2 2.4l-1.3 6.2a2 2 0 0 1-2 1.4H7.5"/>';
-const reactRow = p => {
+// spec: Community — comments: oldest first; blocked users' comments are hidden.
+const cmts = p => (p.comments ||= []).filter(c => !S.blocked.includes(c.by));
+const BUBBLE = '<path d="M5 5.5h14v10H10l-4.5 3.5V15.5H5z"/>';
+const CMAX = 500;
+const reactRow = (p, card) => {
   const b = r => `<button data-a="react" data-id="${p.id}" data-v="${r}" aria-pressed="${S.react[p.id] === r}" ${mine(p) ? 'disabled' : ''} aria-label="Thumbs ${r}, ${count(p, r)}"><svg viewBox="0 0 24 24" aria-hidden="true" ${r === 'down' ? 'style="transform:rotate(180deg)"' : ''}>${THUMB}</svg>${count(p, r)}</button>`;
-  return `<div class="react">${b('up')}${b('down')}${mine(p) ? '<span class="muted small">Your post · you can’t react to it</span>' : ''}</div>`;
+  const n = cmts(p).length, cc = card ? `<button class="cc" data-a="openPost" data-id="${p.id}" data-to="comments" aria-label="${plural(n, 'comment')}"><svg viewBox="0 0 24 24" aria-hidden="true">${BUBBLE}</svg>${n}</button>` : '';
+  return `<div class="react">${b('up')}${b('down')}${cc}${mine(p) ? `<span class="muted small">${card ? 'Your post' : 'Your post · you can’t react to it'}</span>` : ''}</div>`;
 };
 const byLine = p => `${mine(p) ? 'You' : esc(p.byName)} · ${esc(fmtWhen(p.at))}`;
 const postCard = p => `<article class="post">
@@ -273,7 +312,7 @@ const postCard = p => `<article class="post">
       <span class="post-s">${esc((p.kind === 'brew' ? [p.roaster, p.method, p.brewer] : [p.method, p.coffee]).filter(Boolean).join(' · '))}</span>
       ${cup(p)}
       ${p.kind === 'brew' ? `<span class="post-side"><span role="img" aria-label="${tasteLabel(p)}">${diamond(p, 46)}</span>${beans(p.rating)}</span>` : ''}
-    </button>${reactRow(p)}</article>`;
+    </button>${reactRow(p, true)}</article>`;
 const avatar = () => S.acct === 'none' ? '' : `<button class="av" data-a="openAccount" aria-label="Account: ${esc(ME.name)}">${ME.name[0]}</button>`;
 // Shared by the brew report and a shared brew.
 const statsOf = (x, yl) => [['Dose', x.dose ? `${x.dose} g` : '—'], [yl, x.yield ? `${x.yield} g` : '—'], ['Time', x.time ? fmtDur(+x.time) : '—'], ['Temp', x.temp ? `${x.temp} °C` : '—']];
@@ -312,21 +351,22 @@ const SCREENS = {
       <section class="hero lock">
         <p class="hero-k">Subscription</p>
         <h2 class="hero-t">Find where to buy your coffee</h2>
-        <ul class="perks"><li>Roasters and coffee shops across Bulgaria</li><li>See which coffees each place offers</li><li>Filter by coffee, or find places near you</li></ul>
+        <ul class="perks"><li>Roasters and coffee shops across Bulgaria</li><li>See which coffees each place offers</li><li>Search by coffee, roaster or shop, or find places near you</li></ul>
         <button class="btn crema full" data-a="subscribe">Subscribe</button>
         ${S.acct === 'none' ? '<button class="btn ghost on-dark full" data-a="signIn">Already subscribed? Sign in</button>' : ''}
       </section>`;
-    const list = mapPlaces(), sel = place(S.mapSel);
+    const list = mapPlaces(), sel = place(S.mapSel), q = (S.mapQ || '').trim();
     return `<header class="page-h"><h1>Map</h1><p class="muted">Roasters and shops that offer the coffees</p></header>
-      <form data-form="mapFilter" class="map-tools" novalidate>
-        <label class="field"><span class="sr">Coffee</span><select name="coffee"><option value="">All coffees</option>${CATALOG.coffee.map(e => `<option value="${esc(ck(e))}" ${S.mapCoffee === ck(e) ? 'selected' : ''}>${esc(e.name)} · ${esc(e.roaster)}</option>`).join('')}</select></label>
+      <form data-form="mapFilter" class="map-tools" role="search" novalidate>
+        <label class="field search"><span class="sr">Search coffees, roasters and shops</span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/></svg><input name="q" type="search" value="${esc(S.mapQ || '')}" placeholder="Coffee, roaster or shop" autocomplete="off"></label>
         <button type="button" class="btn ${S.near ? '' : 'ghost'} near-btn" data-a="nearMe" aria-pressed="${!!S.near}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 17-7-4-7 4z"/></svg>${S.near ? 'Whole country' : 'Near me'}</button>
       </form>
+      ${S.mapCoffee ? `<div class="filters"><button class="fchip" data-a="clearCoffee" aria-label="Remove filter: offers ${esc(catCoffee(S.mapCoffee)?.name)}">Offers ${esc(catCoffee(S.mapCoffee)?.name)} <span aria-hidden="true">×</span></button></div>` : ''}
       ${mapView()}
-      <p class="legend"><span><i class="lg roaster"></i>Roaster</span><span><i class="lg shop"></i>Shop</span></p>
+      <p class="legend"><span><i class="lg roaster"></i>Roaster</span><span><i class="lg shop"></i>Shop</span><span><i class="lg group"></i>Group, tap to zoom</span></p>
       ${sel ? `<button class="place-card" data-a="openPlace" data-id="${sel.id}"><span><b>${esc(sel.name)}</b><span class="muted small block">${esc(placeSub(sel))} · ${plural(sel.coffees.length, 'coffee')}</span></span><span class="chev" aria-hidden="true">›</span></button>` : ''}
-      <h2 class="day">${S.near ? 'Nearest first' : 'All places'} <span class="muted">· ${plural(list.length, 'place')}${S.mapCoffee ? ` offering ${esc(catCoffee(S.mapCoffee)?.name)}` : ''}</span></h2>
-      <div class="list">${list.length ? list.map(x => `<button class="row-link" data-a="openPlace" data-id="${x.id}"><span>${esc(x.name)}<span class="muted small block">${esc(placeSub(x))}</span></span><span class="muted small">${plural(x.coffees.length, 'coffee')} ›</span></button>`).join('') : '<p class="muted">No place offers this coffee yet.</p>'}</div>`;
+      <h2 class="day" id="map-count">${S.near ? 'Nearest first' : q || S.mapCoffee ? 'Matching places' : 'All places'} <span class="muted">· ${plural(list.length, 'place')}</span></h2>
+      <div class="list">${list.length ? list.map(({ x, m }) => `<button class="row-link" data-a="openPlace" data-id="${x.id}"><span>${esc(x.name)}<span class="muted small block">${esc(placeSub(x))}${m.via ? ` · offers ${esc(m.via)}` : ''}</span></span><span class="muted small">${plural(x.coffees.length, 'coffee')} ›</span></button>`).join('') : `<p class="muted">No roaster, shop or coffee matches “${esc(q)}”${S.mapCoffee ? ' with this filter' : ''}.</p>`}</div>`;
   },
 
   place: () => {
@@ -366,8 +406,17 @@ const SCREENS = {
   post: () => {
     const p = post(); if (!p) return SCREENS.community();
     const own = mine(p);
-    const tail = own ? `<button class="btn ghost danger-ink full" data-a="askDeletePost">Delete post</button>`
-      : `<div class="row"><button class="link" data-a="report">Report post</button><button class="link danger-link" data-a="askBlock">Block ${esc(p.byName)}</button></div>`;
+    const list = cmts(p), len = (S.cText || '').length;
+    const comments = `<section id="comments" aria-labelledby="cm-h"><h2 class="day" id="cm-h">Comments <span class="muted">· ${list.length}</span></h2>
+      ${list.length ? list.map(c => `<div class="cmt"><p class="cmt-h"><b>${mine(c) ? 'You' : esc(c.byName)}</b>${c.by === p.by ? ' <span class="tag">Author</span>' : ''} <span class="muted small">· ${esc(fmtWhen(c.at))}</span></p>
+        <p class="cmt-t">${esc(c.text)}</p>
+        <p class="cmt-a">${mine(c) || own ? `<button class="link danger-link" data-a="askDeleteComment" data-id="${c.id}">Delete</button>` : ''}${mine(c) ? '' : `<button class="link" data-a="reportComment" data-id="${c.id}">Report</button>`}</p></div>`).join('') : '<p class="muted">No comments yet. Start the conversation.</p>'}
+      <form data-form="comment" class="cmt-form" novalidate>
+        <label class="field"><span class="sr">Comment</span><textarea name="text" rows="2" placeholder="Add a comment as ${esc(ME.name)}" ${inv('comment')}>${esc(S.cText || '')}</textarea></label>
+        <div class="cmt-bar"><span class="muted small mono" id="cm-n" aria-live="polite">${len}/${CMAX}</span><button class="btn">Post</button></div>${err('comment')}
+      </form></section>`;
+    const tail = comments + (own ? `<button class="btn ghost danger-ink full" data-a="askDeletePost">Delete post</button>`
+      : `<div class="row"><button class="link" data-a="report">Report post</button><button class="link danger-link" data-a="askBlock">Block ${esc(p.byName)}</button></div>`);
     if (p.kind === 'brew') return `${bar('', true)}
       ${heroBlock(p.roaster || 'Shared brew', esc(p.coffee), `by ${byLine(p)}`, p, p.yLabel)}
       ${reactRow(p)}
@@ -670,20 +719,23 @@ const SHEETS = {
     ${b.notes ? `<label class="switch"><input type="checkbox" data-ctl-local="shareNotes" ${S.shareNotes ? 'checked' : ''}> Include my notes</label>${S.shareNotes ? `<p class="words">${esc(b.notes)}</p>` : ''}` : '<p class="muted small">This report has no notes.</p>'}
     <div class="row end"><button class="btn ghost" data-a="closeSheet">Cancel</button><button class="btn" data-a="publishBrew">Publish</button></div>`;
   },
+  deleteComment: () => `<h2 id="sh-t" tabindex="-1">Delete this comment?</h2>
+    <p class="muted">${mine((post()?.comments || []).find(c => c.id === S.cid)) ? 'It disappears from the post.' : 'You can delete comments on your own post. The commenter isn’t told.'} This can’t be undone.</p>
+    <div class="row end"><button class="btn ghost" data-a="closeSheet">Cancel</button><button class="btn danger" data-a="confirmDeleteComment">Delete</button></div>`,
   deletePost: () => `<h2 id="sh-t" tabindex="-1">Delete this post?</h2>
-    <p class="muted">It disappears from the community, with its reactions. Your own brew reports don’t change. This can’t be undone.</p>
+    <p class="muted">It disappears from the community, with its reactions and comments. Your own brew reports don’t change. This can’t be undone.</p>
     <div class="row end"><button class="btn ghost" data-a="closeSheet">Cancel</button><button class="btn danger" data-a="confirmDeletePost">Delete</button></div>`,
-  report: () => `<h2 id="sh-t" tabindex="-1">Report this post</h2>
+  report: () => `<h2 id="sh-t" tabindex="-1">Report this ${S.reportCid ? 'comment' : 'post'}</h2>
     <form data-form="report" novalidate>
       <fieldset class="chips" ${S.errs.reason ? 'aria-describedby="e-reason"' : ''}><legend>Reason <i class="req">required</i></legend><div>${['Spam', 'Offensive', 'Unsafe advice', 'Something else'].map(r => `<label class="chip"><input type="radio" name="reason" value="${r}" ${S.draft.reason === r ? 'checked' : ''}><span>${r}</span></label>`).join('')}</div></fieldset>${err('reason')}
       <label class="field"><span>Note (optional)</span><textarea name="note" rows="2">${esc(S.draft.note ?? '')}</textarea></label>
       <div class="row end"><button type="button" class="btn ghost" data-a="closeSheet">Cancel</button><button class="btn">Send report</button></div>
     </form>`,
   block: () => `<h2 id="sh-t" tabindex="-1">Block ${esc(post()?.byName)}?</h2>
-    <p class="muted">You won’t see their posts. They aren’t told.</p>
+    <p class="muted">You won’t see their posts or comments. They aren’t told.</p>
     <div class="row end"><button class="btn ghost" data-a="closeSheet">Cancel</button><button class="btn danger" data-a="confirmBlock">Block</button></div>`,
   deleteAccount: () => `<h2 id="sh-t" tabindex="-1">Delete your account?</h2>
-    <p>Your posts and reactions are deleted from the community. ${sub() ? `Cancel the subscription in your ${STORE()} settings to stop billing.` : ''}</p>
+    <p>Your posts, comments and reactions are deleted from the community. ${sub() ? `Cancel the subscription in your ${STORE()} settings to stop billing.` : ''}</p>
     <p class="muted">Your coffees, gear and brew reports stay on this phone. This can’t be undone.</p>
     <div class="row end"><button class="btn ghost" data-a="closeSheet">Cancel</button><button class="btn danger" data-a="confirmDeleteAccount">Delete account</button></div>`,
   deleteBrew: () => `<h2 id="sh-t" tabindex="-1">Delete this brew report?</h2>
@@ -737,14 +789,17 @@ const A = {
   // spec: Map — location permission is asked only when the user chooses Near me.
   nearMe: () => {
     if (!sub()) return;
-    if (S.near) { S.near = false; return render(false); }
-    if (S.loc === 'on') { S.near = true; return render(false); }
+    if (S.near) { S.near = false; setZoom(1); return render(false); }
+    if (S.loc === 'on') { S.near = true; setZoom(4, proj(...ME_AT)); return render(false); }
     if (S.loc === 'off') return toast('Location is off for Coffee Brewers. Turn it on in Settings to see places near you.');
     sheet('locPerm');
   },
-  locAllow: () => { S.loc = 'on'; S.near = true; closeSheet(); render(false); },
+  locAllow: () => { S.loc = 'on'; S.near = true; setZoom(4, proj(...ME_AT)); closeSheet(); render(false); },
+  zoom: t => { const v = t.dataset.v; setZoom(v === 'in' ? S.mz * 2 : S.mz / 2); redrawMap(); ($(`.zoom [data-v="${v}"]:not([disabled])`) || $('.zoom button:not([disabled])'))?.focus({ preventScroll: true }); },
+  zoomGroup: t => { setZoom(S.mz * 2, [+t.dataset.x, +t.dataset.y]); redrawMap(); },
+  clearCoffee: () => { S.mapCoffee = ''; render(false); $('[name="q"]')?.focus({ preventScroll: true }); },
   locDeny: () => { S.loc = 'off'; S.near = false; closeSheet(); render(false); toast('No location. The map shows all of Bulgaria.'); },
-  showOnMap: t => { S.mapCoffee = t.dataset.key; S.mapSel = null; S.near = false; S.stack = []; go('map', { type: null, id: null, plid: null }, false); },
+  showOnMap: t => { S.mapCoffee = t.dataset.key; S.mapQ = ''; S.mapSel = null; S.near = false; setZoom(1); S.stack = []; go('map', { type: null, id: null, plid: null }, false); },
   // spec: Map — add a place's coffee through the app catalog form.
   addOffered: t => { const e = catCoffee(t.dataset.key); if (!sub() || !e) return; S.draft = catalogDraft('coffee', e); S.errs = {}; go('form', { type: 'coffee', id: null }); },
   openCatalog: () => { if (!sub()) return; S.catQ = ''; sheet('catalog'); },
@@ -772,9 +827,12 @@ const A = {
   manageSub: () => toast(`Opens subscription settings in the ${STORE()} (prototype).`),
   signOut: () => { S.acct = 'none'; S.react = {}; S.stack = []; go('community', { pid: null }, false); toast('Signed out. Your brews are still here.'); },
   askDeleteAccount: () => sheet('deleteAccount'),
-  confirmDeleteAccount: () => { S.posts = S.posts.filter(p => !mine(p)); S.react = {}; S.acct = 'none'; S.sheet = null; renderLayer(); S.stack = []; go('community', { pid: null }, false); toast('Account deleted. Your brews are still on this phone.'); },
+  confirmDeleteAccount: () => { S.posts = S.posts.filter(p => !mine(p)); S.posts.forEach(p => { p.comments = (p.comments || []).filter(c => !mine(c)); }); S.react = {}; S.acct = 'none'; S.sheet = null; renderLayer(); S.stack = []; go('community', { pid: null }, false); toast('Account deleted. Your brews are still on this phone.'); },
   filter: t => { S.filter = t.dataset.v; render(false); $(`[data-a="filter"][data-v="${t.dataset.v}"]`)?.focus({ preventScroll: true }); },
-  openPost: t => sub() && go('post', { pid: t.dataset.id }),
+  openPost: t => { if (!sub()) return; S.cText = ''; S.errs = {}; S.scrollTo = t.dataset.to || null; go('post', { pid: t.dataset.id }); },
+  askDeleteComment: t => { const p = post(), c = p?.comments.find(c => c.id === t.dataset.id); if (!sub() || !c || !(mine(c) || mine(p))) return; S.cid = c.id; sheet('deleteComment'); },
+  confirmDeleteComment: () => { const p = post(); if (!p) return; p.comments = p.comments.filter(c => c.id !== S.cid); closeSheet(); render(false); toast('Comment deleted.'); },
+  reportComment: t => { if (!sub()) return; S.reportCid = t.dataset.id; S.draft = {}; S.errs = {}; sheet('report'); },
   react: t => {
     const p = post(t.dataset.id); if (!sub() || !p || mine(p)) return;
     const r = t.dataset.v; if (S.react[p.id] === r) delete S.react[p.id]; else S.react[p.id] = r;
@@ -786,13 +844,13 @@ const A = {
   shareBrew: () => { if (!sub()) return A.subscribe(); S.shareBid = S.bid; S.shareNotes = false; sheet('shareBrew'); },
   publishBrew: () => {
     const b = brew(S.shareBid); if (!sub() || !b) return;
-    const id = 'p' + Date.now(); S.posts.push({ id, by: ME.id, byName: ME.name, at: nowLocal(), up: 0, down: 0, ...snapshot(b, S.shareNotes) });
+    const id = 'p' + Date.now(); S.posts.push({ id, by: ME.id, byName: ME.name, at: nowLocal(), up: 0, down: 0, comments: [], ...snapshot(b, S.shareNotes) });
     S.sheet = null; renderLayer(); S.filter = 'all'; S.stack = [{ screen: 'community' }]; go('post', { pid: id, bid: null }, false); toast('Shared with the community.');
   },
   writeRecipe: () => { if (!sub()) return; S.sheet = null; renderLayer(); S.draft = {}; S.errs = {}; go('recipeForm'); },
   askDeletePost: () => mine(post()) && sheet('deletePost'),
   confirmDeletePost: () => { S.posts = S.posts.filter(p => p.id !== S.pid); delete S.react[S.pid]; closeSheet(); back(); toast('Post deleted.'); },
-  report: () => { if (!sub()) return; S.draft = {}; S.errs = {}; sheet('report'); },
+  report: () => { if (!sub()) return; S.reportCid = null; S.draft = {}; S.errs = {}; sheet('report'); },
   askBlock: () => sub() && sheet('block'),
   confirmBlock: () => { const p = post(); if (!sub() || !p) return; S.blocked.push(p.by); closeSheet(); back(); toast(`${p.byName} is blocked. You won’t see their posts.`); },
   clearField: t => { S.draft[t.dataset.v] = ''; render(false); },
@@ -816,13 +874,23 @@ const FORMS = {
     if (Object.keys(S.errs).length) return showErrors();
     const n = v => v === '' || v == null ? '' : +v, id = 'p' + Date.now();
     S.posts.push({ id, kind: 'recipe', by: ME.id, byName: ME.name, at: nowLocal(), title: d.title, method: d.method, coffee: d.coffee, grind: d.grind, steps: d.steps,
-      dose: n(d.dose), yield: n(d.yield), temp: n(d.temp), time: d.time ? parseDur(d.time) : '', up: 0, down: 0 });
+      dose: n(d.dose), yield: n(d.yield), temp: n(d.temp), time: d.time ? parseDur(d.time) : '', up: 0, down: 0, comments: [] });
     S.draft = {}; S.filter = 'all'; S.stack = [{ screen: 'community' }]; go('post', { pid: id }, false); toast('Recipe shared with the community.');
+  },
+  // spec: Community — a comment is required plain text, up to 500 characters.
+  comment: () => {
+    const p = post(), text = (S.cText || '').trim(); if (!sub() || !p) return;
+    S.errs = {};
+    if (!text) S.errs.comment = 'Write a comment first.';
+    else if (text.length > CMAX) S.errs.comment = `Comments can be up to ${CMAX} characters (this one has ${text.length}).`;
+    if (S.errs.comment) { render(false); return $('[name="text"]')?.focus({ preventScroll: true }); }
+    p.comments.push({ id: 'cm' + Date.now(), by: ME.id, byName: ME.name, at: nowLocal(), text }); S.cText = '';
+    render(false); toast('Comment posted.');
   },
   report: fm => {
     S.draft.reason = fm.querySelector('[name="reason"]:checked')?.value || ''; S.draft.note = fm.note.value;
     if (!S.draft.reason) { S.errs = { reason: 'Choose a reason.' }; renderLayer(); return $('#layer [name="reason"]')?.focus(); }
-    S.errs = {}; S.draft = {}; closeSheet(); toast('Report sent. Thanks for keeping the community useful.');
+    S.errs = {}; S.draft = {}; S.reportCid = null; closeSheet(); toast('Report sent. Thanks for keeping the community useful.');
   },
   item: fm => {
     const t = T[S.type], d = S.draft; S.errs = {};
@@ -877,6 +945,7 @@ function render(enter = true) {
   const sc = $('#scroll');
   if (key !== lastKey) { sc.scrollTop = 0; if (enter && !calm()) sc.classList.add('enter'); } else sc.scrollTop = y;
   lastKey = key;
+  if (S.scrollTo) { const el = $('#' + S.scrollTo), z = sc.getBoundingClientRect().height / sc.offsetHeight || 1; if (el) sc.scrollTop += (el.getBoundingClientRect().top - sc.getBoundingClientRect().top) / z - 12; S.scrollTo = null; }
   if (!S.jumped && location.hash) history.replaceState(null, '', location.pathname + location.search);
   renderLayer(); renderCtl(); renderRails(); fit();
 }
@@ -905,8 +974,8 @@ const FLOW = [
   ['Brew reports', [['brews', 'Brew list'], ['no-brews', 'No brews yet (clears reports)'], ['new-brew', 'New brew report'], ['brew-errors', 'Brew form with errors'], ['espresso-brew', 'New espresso brew (basket)'], ['brew', 'Brew report'], ['brew-cold', 'Cold brew (hours)'], ['brew-archived', 'Report using archived items'], ['edit-brew', 'Edit a brew report'], ['delete-brew', 'Delete a brew report']]],
   ['Coffees', [['coffees', 'Coffee list'], ['coffee', 'Coffee with its reports'], ['new-coffee', 'Add a coffee'], ['coffee-dup', 'Duplicate coffee name']]],
   ['Gear', [['gear', 'Gear overview'], ['grinders', 'Grinders'], ['roaster', 'Edit a roaster'], ['edit-brewer', 'Edit an espresso machine'], ['new-basket', 'Add a basket'], ['delete-unused', 'Delete an unused item'], ['archive-used', 'Delete a used item (archives)'], ['archive-roaster', 'Delete a roaster used by a coffee'], ['archived', 'Archived items, unarchive']]],
-  ['Community', [['community-locked', 'Community, no account (free)'], ['community-signed', 'Community, signed in without subscription'], ['sign-in', 'Sign in'], ['subscribe', 'Subscribe'], ['subscribe-fail', 'Subscribe, purchase fails'], ['feed', 'Community feed'], ['post-brew', 'Shared brew'], ['post-recipe', 'Shared recipe'], ['own-post', 'Your post (delete)'], ['share-brew', 'Share a brew'], ['write-recipe', 'Write a recipe'], ['recipe-errors', 'Recipe with errors'], ['report', 'Report a post'], ['account', 'Account'], ['delete-account', 'Delete account']]],
-  ['Map', [['map-locked', 'Map, free'], ['map', 'Map of Bulgaria'], ['map-filter', 'Map filtered by a coffee'], ['map-near', 'Near me (asks for location)'], ['place', 'A shop and its coffees'], ['coffee-where', 'Coffee: where to buy'], ['coffee-nowhere', 'Coffee not in the catalog']]],
+  ['Community', [['community-locked', 'Community, no account (free)'], ['community-signed', 'Community, signed in without subscription'], ['sign-in', 'Sign in'], ['subscribe', 'Subscribe'], ['subscribe-fail', 'Subscribe, purchase fails'], ['feed', 'Community feed'], ['post-brew', 'Shared brew'], ['post-recipe', 'Shared recipe'], ['own-post', 'Your post (delete)'], ['comments', 'Comments on a brew'], ['comment-own', 'Comments on your post'], ['comment-error', 'Empty comment'], ['share-brew', 'Share a brew'], ['write-recipe', 'Write a recipe'], ['recipe-errors', 'Recipe with errors'], ['report', 'Report a post'], ['account', 'Account'], ['delete-account', 'Delete account']]],
+  ['Map', [['map-locked', 'Map, free'], ['map', 'Map of Bulgaria'], ['map-search', 'Search “hill” (shop, roaster, coffee)'], ['map-filter', 'Filtered to one coffee'], ['map-zoom', 'Zoomed in on Sofia'], ['map-near', 'Near me (asks for location)'], ['place', 'A shop and its coffees'], ['coffee-where', 'Coffee: where to buy'], ['coffee-nowhere', 'Coffee not in the catalog']]],
   ['App catalog', [['catalog-coffee', 'Pick a coffee from the catalog'], ['catalog-brewer', 'Pick a brewer from the catalog'], ['catalog-free', 'Add a coffee, free (no catalog)']]],
   ['Display', [['android', 'Android'], ['bigtext', 'Large text']]],
 ];
@@ -928,7 +997,10 @@ const REQS = [
   { sec: 'Community', id: 'K5', text: 'Recipe form shows missing fields and invalid numbers', prov: true, shows: () => on('recipeForm') && Object.keys(S.errs).length > 0, go: 'recipe-errors' },
   { sec: 'Community', id: 'K6', text: 'The author deletes their own post after confirmation; no editing in this version', prov: true, shows: () => S.sheet === 'deletePost' || (on('post') && mine(post())), go: 'own-post', how: 'Press Delete post.' },
   { sec: 'Community', id: 'K7', text: 'One reaction per post: thumbs up or down; again removes, the other switches; both counts shown; none on own posts', prov: true, shows: () => (on('community') || on('post')) && sub(), go: 'feed', how: 'Press thumbs up, then thumbs down, then thumbs down again: the counts follow.' },
-  { sec: 'Community', id: 'K8', text: 'Report a post with a reason and note; block a user to hide their posts', shows: () => ['report', 'block'].includes(S.sheet), go: 'report', how: 'Send without a reason: an error appears. Then Block from a post.' },
+  { sec: 'Community', id: 'K9', text: 'Comment on any shared brew or recipe: plain text up to 500 characters, shown oldest first with name and time; the feed shows the count', prov: true, shows: () => on('post'), go: 'comments', how: 'Write a comment and press Post: it appears last, and the feed count goes up.' },
+  { sec: 'Community', id: 'K10', text: 'Delete your own comment; the post’s author deletes any comment on their post; no editing, replies or comment reactions', prov: true, shows: () => S.sheet === 'deleteComment' || (on('post') && (mine(post()) ? cmts(post()).length > 0 : cmts(post()).some(c => mine(c)))), go: 'comment-own', how: 'On your post, delete Tomas’s comment.' },
+  { sec: 'Community', id: 'K11', text: 'An empty comment or one over 500 characters is refused with a message', prov: true, shows: () => on('post') && !!S.errs.comment, go: 'comment-error' },
+  { sec: 'Community', id: 'K8', text: 'Report a post or comment with a reason and note; block a user to hide their posts and comments', shows: () => ['report', 'block'].includes(S.sheet), go: 'report', how: 'Send without a reason: an error appears. Then Block from a post.' },
   { sec: 'Managing catalog items', id: 'M1', text: 'Each item type has a list to add, edit and delete items', shows: () => on('list') || on('coffees'), go: 'grinders', how: 'Add, open and edit an item from the list.' },
   { sec: 'Managing catalog items', id: 'M2', text: 'Deleting an unused item removes it after confirmation', shows: () => S.sheet === 'delete' && !usage(S.type, S.id).used, go: 'delete-unused', how: 'Press Delete: the item leaves the list.' },
   { sec: 'Managing catalog items', id: 'M3', text: 'Deleting a used item archives it instead, and says so', shows: () => S.sheet === 'delete' && usage(S.type, S.id).used, go: 'archive-used', how: 'Press Archive: a message confirms it, the form shows “Archived”.' },
@@ -965,7 +1037,9 @@ const REQS = [
   { sec: 'App catalog', id: 'G6', text: 'Free users enter everything by hand; the add form says the catalog comes with a subscription', shows: () => on('form') && !S.id && !sub(), go: 'catalog-free' },
   { sec: 'Map of roasters and shops', id: 'R1', text: 'Subscribers have a map of roasters and shops in Bulgaria; free users see what it offers and how to subscribe', shows: () => on('map'), go: 'map' },
   { sec: 'Map of roasters and shops', id: 'R2', text: 'Pins tell roasters and shops apart; places are also listed; a place shows kind, name, city, address and coffees offered', prov: true, shows: () => (on('map') && sub()) || on('place'), go: 'place', how: 'On the map, tap a pin: a card opens; tap it for the place.' },
-  { sec: 'Map of roasters and shops', id: 'R3', text: 'Filter the map to places that offer a chosen app-catalog coffee', shows: () => on('map') && sub() && !!S.mapCoffee, go: 'map-filter', how: 'Choose another coffee in the filter: pins and list follow.' },
+  { sec: 'Map of roasters and shops', id: 'R3', text: 'One search finds places by name (roaster or shop) or city, or by a coffee (name or roaster) they offer; matches through a coffee say which', shows: () => on('map') && sub() && !!S.mapQ.trim(), go: 'map-search', how: 'Type “small batch”: shops that sell Small Batch coffees appear, with the coffee named.' },
+  { sec: 'Map of roasters and shops', id: 'R3a', text: 'Filter to the places offering one coffee, shown as a removable chip that combines with the search', shows: () => on('map') && sub() && !!S.mapCoffee, go: 'map-filter', how: 'Press × on the chip: all places return.' },
+  { sec: 'Map of roasters and shops', id: 'R8', text: 'Zoom in and out and drag the map; pins too close together are grouped with a count, and choosing a group zooms in', shows: () => on('map') && sub(), go: 'map-zoom', how: 'Press − to see Sofia’s two places grouped as “2”; tap the group to zoom back in. Drag to move.' },
   { sec: 'Map of roasters and shops', id: 'R4', text: 'A coffee shows where to buy it, matched to the app catalog by name and roaster; unmatched coffees say so', prov: true, shows: () => on('coffee') && sub(), go: 'coffee-where', how: 'Press Show on the map: the map opens filtered to this coffee.' },
   { sec: 'Map of roasters and shops', id: 'R5', text: 'Add a coffee a place offers to my coffees, through the app catalog form', shows: () => on('place') || (formOf('coffee') && !!S.draft._from), go: 'place', how: 'Press Add next to Kenya Nyeri AA: the new-coffee form opens filled in.' },
   { sec: 'Map of roasters and shops', id: 'R6', text: 'Near me asks for location only when chosen; with it, the map centres on you and sorts by distance; without it, the whole country stays usable', shows: () => S.sheet === 'locPerm' || (on('map') && S.near), go: 'map-near', how: 'Allow: the map zooms to Sofia and the list sorts by distance. Reset and choose Don’t allow to see the fallback.' },
@@ -985,6 +1059,7 @@ function ensure(type, id) {
   if (!item(type, id)) S.items[type].push(seed().items[type].find(i => i.id === id));
 }
 const at = (stack, screen, patch = {}) => { S.stack = stack.map(s => typeof s === 'string' ? { screen: s } : s); Object.assign(S, { type: null, id: null, bid: null, pid: null, plid: null, screen }, patch); };
+const mapReset = () => Object.assign(S, { acct: 'sub', mapCoffee: '', mapQ: '', mapSel: null, near: false, mz: 1, mc: [241, 165] });
 const ensurePost = id => { if (!post(id)) S.posts.push(seed().posts.find(p => p.id === id)); };
 const itemForm = (stack, type, id) => { if (id) ensure(type, id); at(stack, 'form', { type, id: id || null }); S.draft = id ? { ...item(type, id) } : {}; };
 const brewDraft = bid => { ensure('brew', bid); S.draft = brewToDraft(brew(bid)); };
@@ -1015,9 +1090,11 @@ const JUMPS = { // never deletes, archives or saves on the reviewer's behalf
   archived: () => { S.showArch = true; at(['gear'], 'list', { type: 'grinder' }); },
   'free-brews': () => { S.acct = 'none'; at([], 'brews'); },
   'map-locked': () => { S.acct = 'none'; at([], 'map'); },
-  map: () => { S.acct = 'sub'; S.mapCoffee = ''; S.mapSel = null; S.near = false; at([], 'map'); },
-  'map-filter': () => { S.acct = 'sub'; S.mapCoffee = 'kenya nyeri aa|small batch co.'; S.mapSel = null; S.near = false; at([], 'map'); },
-  'map-near': () => { S.acct = 'sub'; S.mapCoffee = ''; S.mapSel = null; S.near = false; S.loc = 'ask'; at([], 'map'); S.sheet = 'locPerm'; },
+  map: () => { mapReset(); at([], 'map'); },
+  'map-search': () => { mapReset(); S.mapQ = 'hill'; at([], 'map'); },
+  'map-filter': () => { mapReset(); S.mapCoffee = 'kenya nyeri aa|small batch co.'; at([], 'map'); },
+  'map-zoom': () => { mapReset(); setZoom(16, proj(23.315, 42.69)); at([], 'map'); },
+  'map-near': () => { mapReset(); S.loc = 'ask'; at([], 'map'); S.sheet = 'locPerm'; },
   place: () => { S.acct = 'sub'; at(['map'], 'place', { plid: 'pl2' }); },
   'coffee-where': () => { S.acct = 'sub'; ensure('coffee', 'c1'); ensure('roaster', 'r1'); at(['coffees'], 'coffee', { type: 'coffee', id: 'c1' }); },
   'coffee-nowhere': () => { S.acct = 'sub'; ensure('coffee', 'c4'); at(['coffees'], 'coffee', { type: 'coffee', id: 'c4' }); },
@@ -1036,6 +1113,9 @@ const JUMPS = { // never deletes, archives or saves on the reviewer's behalf
   'share-brew': () => { S.acct = 'sub'; ensure('brew', 'w2'); at(['brews'], 'brew', { bid: 'w2' }); S.shareBid = 'w2'; S.shareNotes = false; S.sheet = 'shareBrew'; },
   'write-recipe': () => { S.acct = 'sub'; at(['community'], 'recipeForm'); },
   'recipe-errors': () => { S.acct = 'sub'; at(['community'], 'recipeForm'); S.draft = { coffee: 'Ethiopian naturals', dose: '15', yield: '-250', time: '3' }; S.errs = { title: 'Enter a title.', method: 'Choose a brew method.', yield: 'Enter a number greater than 0.', time: 'Enter the time as m:ss (for example 3:30) or h:mm:ss, greater than 0.' }; },
+  comments: () => { S.acct = 'sub'; ensurePost('p1'); S.cText = ''; at(['community'], 'post', { pid: 'p1' }); S.scrollTo = 'comments'; },
+  'comment-own': () => { S.acct = 'sub'; ensurePost('p4'); S.cText = ''; at(['community'], 'post', { pid: 'p4' }); S.scrollTo = 'comments'; },
+  'comment-error': () => { S.acct = 'sub'; ensurePost('p2'); S.cText = ''; at(['community'], 'post', { pid: 'p2' }); S.errs = { comment: 'Write a comment first.' }; S.scrollTo = 'comments'; },
   report: () => { S.acct = 'sub'; ensurePost('p3'); S.blocked = S.blocked.filter(u => u !== 'u3'); at(['community'], 'post', { pid: 'p3' }); S.sheet = 'report'; },
   account: () => { S.acct = 'sub'; at(['community'], 'account'); },
   'delete-account': () => { S.acct = 'sub'; at(['community'], 'account'); S.sheet = 'deleteAccount'; },
@@ -1095,7 +1175,8 @@ document.addEventListener('submit', e => {
 // Keep typed values in state, so a redraw (a preview control) never loses them.
 document.addEventListener('input', e => {
   const fm = e.target.closest('form[data-form]'); if (!fm || !e.target.name) return;
-  if (fm.dataset.form === 'mapFilter') { S.mapCoffee = e.target.value; S.mapSel = null; render(false); return $('[name="coffee"]')?.focus({ preventScroll: true }); }
+  if (fm.dataset.form === 'comment') { S.cText = e.target.value; const n = $('#cm-n'); if (n) { n.textContent = `${S.cText.length}/${CMAX}`; n.classList.toggle('over', S.cText.length > CMAX); } return; }
+  if (fm.dataset.form === 'mapFilter') { S.mapQ = e.target.value; S.mapSel = null; render(false); const i = $('[name="q"]'); i?.focus({ preventScroll: true }); return i?.setSelectionRange(i.value.length, i.value.length); }
   if (fm.dataset.form === 'catalog') { S.catQ = e.target.value; $('#cat-list').innerHTML = catList(); return; }
   const name = e.target.name, prev = S.draft[name]; S.draft[name] = e.target.value;
   if (name === 'brewer' && fm.dataset.form === 'brew') onBrewer(prev);
@@ -1129,6 +1210,22 @@ function onMethod() {
   const d = S.draft;
   if (d.brewer && !fitsMethod(item('brewer', d.brewer), d.method)) { d.brewer = ''; d.basket = ''; }
 }
+// spec: Map — drag to move, double-click (double-tap) to zoom in at that point.
+let drag = null;
+document.addEventListener('pointerdown', e => {
+  const m = e.target.closest('.map'); if (!m || e.target.closest('button')) return;
+  drag = { x: e.clientX, y: e.clientY, mc: [...S.mc], w: m.getBoundingClientRect().width }; m.classList.add('dragging');
+});
+document.addEventListener('pointermove', e => {
+  if (!drag || S.mz === 1) return;
+  const k = drag.w / (MAP_W / S.mz); S.mc = [drag.mc[0] - (e.clientX - drag.x) / k, drag.mc[1] - (e.clientY - drag.y) / k]; redrawMap(); $('.map')?.classList.add('dragging');
+});
+document.addEventListener('pointerup', () => { drag = null; $('.map')?.classList.remove('dragging'); });
+document.addEventListener('dblclick', e => {
+  const m = e.target.closest('.map'); if (!m || e.target.closest('button')) return;
+  const r = m.getBoundingClientRect(), vb = viewBox();
+  setZoom(S.mz * 2, [vb[0] + (e.clientX - r.left) / r.width * vb[2], vb[1] + (e.clientY - r.top) / r.height * vb[3]]); redrawMap();
+});
 document.addEventListener('keydown', e => {
   // The name field wraps long names but stays one line: Enter saves.
   if (e.key === 'Enter' && e.target.classList?.contains('name-in')) { e.preventDefault(); return e.target.form.requestSubmit(); }
