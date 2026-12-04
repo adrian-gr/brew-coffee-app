@@ -2,7 +2,7 @@
 
 ## Purpose and decision status
 
-Coffee Brewers helps a home or hobby brewer record their coffees, roasters, and equipment, and write a report for each brew, so they can repeat good brews and adjust bad ones.
+Coffee Brewers helps a home or hobby brewer record their coffees, roasters, and equipment, and write a report for each brew, so they can repeat good brews and adjust bad ones. Subscribers can also share recipes and brews with other brewers in a community.
 
 This document specifies the target product, not completed implementation.
 
@@ -20,9 +20,9 @@ A section's status applies to everything in it unless a line states otherwise. [
 | --- | --- | --- |
 | Technology | React Native mobile app. | Confirmed |
 | Platforms | iOS and Android. | Provisional |
-| Users and data | Single user. All data is stored on the device; no account or sign-in. | Confirmed |
-| Connectivity | The app works fully offline. | Confirmed |
-| Sync and backup | Cloud sync and backup are out of scope. Export is [PD-05](#open-product-decisions). | Confirmed |
+| Users and data | The user's own coffees, catalog items, and brew reports are stored only on the device. An account exists only for the [community](#community); free use needs no account. | Confirmed |
+| Connectivity | Everything except the community works fully offline. The community needs a connection. | Confirmed |
+| Sync and backup | Cloud sync and backup of the user's own data are out of scope. Export is [PD-05](#open-product-decisions). | Confirmed |
 
 ## Managing catalog items
 
@@ -81,8 +81,39 @@ Status: Provisional.
 - An item's name must be unique among non-archived items of the same type, ignoring letter case. For coffees, the name must be unique per roaster: two roasters may each have a coffee with the same name.
 - A form cannot be saved without its required fields; the form shows which field is missing and keeps the entered values.
 
+## Plans and accounts
+
+Status: Confirmed unless a line states otherwise.
+
+| Plan | Who | Access |
+| --- | --- | --- |
+| Free | Anyone; no account needed. Also a signed-in user without an active subscription (never subscribed, or lapsed). | All own-data features: catalog and brew reports. No access to the community. |
+| Subscribed | A signed-in user with an active subscription. | Everything in Free, plus the community. |
+
+- The Community tab is always visible. For a free user it describes what the community offers and how to subscribe (and sign in, without an account), and shows no shared content.
+- A subscription is bought as an in-app purchase through the App Store or Google Play. Price and trial are [PD-07](#open-product-decisions).
+- Sign-in methods are [PD-08](#open-product-decisions).
+- An account has a display name, shown on the user's posts.
+- The user can sign out, and can delete their account after confirmation. Deleting an account deletes its posts and reactions. Neither affects the user's own data on the device.
+- Losing the subscription removes community access; own data is unaffected. What happens to the lapsed subscriber's posts is [PD-09](#open-product-decisions).
+
+## Community
+
+Subscribers share two kinds of post: a *brew* (a brew report with its result) and a *recipe* (a reusable plan, with no result). Scope is Confirmed; field lists are Provisional.
+
+- The community feed lists posts newest first and can be filtered to all posts, recipes, or brews. Opening a post shows its details.
+- **Share a brew:** the user picks one of their brew reports. A preview shows what will be published: coffee name, roaster, origin, process, roast level, brew method, brewer, basket, grinder, grind setting, dose, yield or water, ratio, water temperature, brew time, overall rating, and taste attributes. Notes are published only if the user chooses to include them. The post is a copy: later changes to the brew report or catalog items do not change it.
+- **Share a recipe:** fields are title\*, brew method\*, coffee (free text), dose, yield or water, water temperature, brew time, grind (free text), and steps (free text). The form can be pre-filled from one of the user's brew reports. Validation follows [Validation](#validation).
+- The author can delete their own post after confirmation. Editing a post is not in this version (Provisional).
+- **Reactions:** a subscriber can give each post one reaction, thumbs up or thumbs down. Choosing the same reaction again removes it; choosing the other one switches it. A post shows the count of each. Authors cannot react to their own posts (Provisional).
+- **Safety:** a subscriber can report a post with a reason and an optional note, and block a user, which hides that user's posts from them. How reported posts are handled is [PD-10](#open-product-decisions).
+
 ## Open product decisions
 
 - **PD-01 Field details:** confirm the provisional field lists, units, and validation above.
 - **PD-05 Data export and backup:** data is lost with the device unless an export or backup option is added.
-- **PD-06 Further features:** for example statistics, "brew again" from an existing report, photos, TDS and extraction yield.
+- **PD-06 Further features:** for example statistics, "brew again" from an existing report or a community recipe, photos, comments, TDS and extraction yield.
+- **PD-07 Subscription price and trial:** price per period, billing periods offered, and whether there is a free trial.
+- **PD-08 Sign-in methods:** for example Sign in with Apple, Google, email.
+- **PD-09 Lapsed subscriber's posts:** whether they stay visible to the community or are hidden until the user subscribes again.
+- **PD-10 Moderation:** who reviews reported posts, and what happens to a reported post and its author.

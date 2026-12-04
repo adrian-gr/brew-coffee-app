@@ -1,6 +1,6 @@
 # Coffee Brewers
 
-A React Native mobile app for logging coffee brewing: coffees, roasters, equipment (brew methods, brewers such as espresso machines and drippers, baskets, grinders), and a report for each brew.
+A React Native mobile app for logging coffee brewing: coffees, roasters, equipment (brew methods, brewers such as espresso machines and drippers, baskets, grinders), and a report for each brew. Subscribers can share recipes and brews in a community.
 
 Status: Expo (TypeScript) scaffold showing "Hello world". Product requirements are defined; a clickable [requirements prototype](prototype/index.html) shows the intended screens.
 

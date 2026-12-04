@@ -1,6 +1,7 @@
 /* Coffee Brewers — requirements prototype. Plain JS, no build step, no network calls.
    Mirrors docs/PRODUCT_REQUIREMENTS.md: catalog items (Managing catalog items, Catalog fields),
-   brew reports (Brew reports) and Validation. All data lives in memory; reload resets it. */
+   brew reports (Brew reports), Validation, Plans and accounts, and Community.
+   All data lives in memory; reload resets it. The community server, sign-in and store purchase are simulated. */
 
 // ------------------------------------------------------------- helpers ---
 const $ = s => document.querySelector(s);
@@ -68,17 +69,27 @@ function seed() { // illustrative sample data; covers active, archived, used and
       { id: 'w5', coffee: 'c4', method: 'm1', at: '2026-11-10T08:05', grinder: 'g3', grind: '', brewer: 'mc1', basket: 'b2', dose: 16, yield: 32, temp: 92, time: 24, rating: 2, acidity: 1, sweetness: 2, bitterness: 4, body: 3, notes: 'Bitter and uneven. Grind looked inconsistent.' },
       { id: 'w6', coffee: 'c2', method: 'm4', at: '2026-11-26T21:00', grinder: 'g2', grind: '40 clicks', brewer: 'br3', basket: '', dose: 60, yield: 600, temp: 20, time: 57600, rating: 4, acidity: 1, sweetness: 4, bitterness: 1, body: 3, notes: 'Steeped overnight in the fridge. Smooth.' },
     ],
+    // spec: Community — posts are copies (text and numbers), never links to local items. Names and counts are illustrative.
+    // up/down are other people's reactions; the viewer's own reaction is kept in S.react.
+    posts: [
+      { id: 'p1', kind: 'brew', by: 'u1', byName: 'Lena P.', at: '2026-12-04T07:40', coffee: 'Kenya Nyeri AA', roaster: 'Small Batch Co.', origin: 'Kenya', process: 'Washed', roastLevel: 'Light', method: 'Pour-over', brewer: 'V60 02', basket: '', grinder: 'Hand grinder', grind: '22 clicks', dose: 15, yield: 250, yLabel: 'Water', temp: 94, time: 170, rating: 5, acidity: 5, sweetness: 4, bitterness: 1, body: 2, notes: 'Blackcurrant and grapefruit. Bloom for 45 s.', up: 18, down: 1 },
+      { id: 'p2', kind: 'recipe', by: 'u2', byName: 'Tomas R.', at: '2026-12-03T19:10', title: 'Sweet, low-bitterness AeroPress', method: 'Immersion', coffee: 'Any medium roast', dose: 16, yield: 220, temp: 85, time: 120, grind: 'Medium-fine', steps: 'Use the inverted position.\nAdd 220 g of water at 85 °C.\nStir 10 times and steep until 1:30.\nFlip and press for 30 s.', up: 32, down: 4 },
+      { id: 'p3', kind: 'brew', by: 'u3', byName: 'Kai M.', at: '2026-12-02T08:15', coffee: 'Brazil Mogiana', roaster: 'Dock Street Roasters', origin: 'Brazil', process: 'Natural', roastLevel: 'Medium-dark', method: 'Espresso', brewer: 'Dual-boiler machine', basket: '18 g precision basket', grinder: 'Flat-burr grinder', grind: '1.8', dose: 18, yield: 38, yLabel: 'Yield', temp: 93, time: 29, rating: 3, acidity: 1, sweetness: 3, bitterness: 4, body: 5, notes: '', up: 4, down: 6 },
+      { id: 'p4', kind: 'recipe', by: 'me', byName: 'Home Barista', at: '2026-11-30T09:00', title: 'My everyday V60', method: 'Pour-over', coffee: 'Light-roast washed coffees', dose: 15, yield: 250, temp: 96, time: 180, grind: '24 clicks on a hand grinder', steps: 'Bloom with 45 g for 45 s.\nPour to 150 g by 1:15.\nPour to 250 g by 1:45.\nSwirl; drawdown done by 3:00.', up: 9, down: 0 },
+      { id: 'p5', kind: 'recipe', by: 'u1', byName: 'Lena P.', at: '2026-11-28T21:30', title: 'Overnight fridge cold brew', method: 'Cold brew', coffee: 'Medium roast, natural process', dose: 60, yield: 600, temp: 20, time: 57600, grind: 'Coarse', steps: 'Stir the grounds into cold water.\nCover and leave in the fridge for 16 hours.\nFilter twice; dilute 1:1 to serve.', up: 21, down: 2 },
+    ],
   };
 }
-const VIEW = ['platform', 'big'];
+const VIEW = ['platform', 'big', 'acct'];
 function reset() {
   const q = new URLSearchParams(location.search);
   const view = S.platform ? Object.fromEntries(VIEW.map(k => [k, S[k]])) : {
-    platform: PLATFORMS.some(([k]) => k === q.get('platform')) ? q.get('platform') : 'ios', big: false,
+    platform: PLATFORMS.some(([k]) => k === q.get('platform')) ? q.get('platform') : 'ios', big: false, acct: 'none',
   };
   Object.assign(S, view, seed(), {
     device: 'phone', orient: 'portrait', screen: 'brews', type: null, id: null, bid: null, stack: [],
     sheet: null, showArch: false, draft: {}, errs: {}, jumped: null,
+    pid: null, filter: 'all', react: {}, blocked: [], failNext: false, paying: false, payErr: false, after: null, shareBid: null, shareNotes: false,
   });
 }
 const item = (type = S.type, id = S.id) => S.items[type]?.find(x => x.id === id);
@@ -142,12 +153,134 @@ const ICON = {
   brews: '<path d="M4 9h12v4.5A5.5 5.5 0 0 1 10.5 19h-1A5.5 5.5 0 0 1 4 13.5z"/><path d="M16 10.5h1.2a2.6 2.6 0 0 1 0 5.2H15.6"/><path d="M8 3.5c-.9 1 .9 1.8 0 3M12 3.5c-.9 1 .9 1.8 0 3"/>',
   coffees: '<ellipse cx="12" cy="12" rx="6.5" ry="8.5" transform="rotate(35 12 12)"/><path d="M15.6 5.4c-3.6 1.6-.4 5.4-3.6 6.6s-.6 5.6-3.6 6.6"/>',
   gear: '<path d="M5 6h14l-5.5 8h-3z"/><path d="M8.5 19h7"/><path d="M12 14v5"/>',
+  community: '<circle cx="8.5" cy="9" r="3"/><circle cx="16" cy="10" r="2.4"/><path d="M3.5 19c.6-3 2.6-4.6 5-4.6s4.4 1.6 5 4.6M14 15.2c.6-.5 1.3-.8 2-.8 2 0 3.5 1.4 4 4.1"/>',
 };
 const byNewest = list => [...list].sort((a, b) => b.at.localeCompare(a.at));
 const visible = type => S.items[type].filter(i => S.showArch || !i.archived);
 const empty = (h, p) => `<div class="empty"><h3>${h}</h3><p class="muted">${p}</p></div>`;
 
+// ------------------------------------------- community (spec: Plans and accounts, Community) ---
+const ME = { id: 'me', name: 'Home Barista' }; // illustrative display name
+const sub = () => S.acct === 'sub';
+const STORE = () => S.platform === 'android' ? 'Google Play' : 'App Store';
+const post = (id = S.pid) => S.posts.find(p => p.id === id);
+const mine = p => p?.by === ME.id;
+const count = (p, r) => p[r] + (S.react[p.id] === r ? 1 : 0);
+const feed = () => byNewest(S.posts.filter(p => !S.blocked.includes(p.by) && (S.filter === 'all' || p.kind === S.filter)));
+const THUMB = '<path d="M7.5 10.5v9h-3v-9zM7.5 10.5l3.6-6.8c1.5 0 2.6 1.1 2.3 2.7l-.7 3.6h5.2a2 2 0 0 1 2 2.4l-1.3 6.2a2 2 0 0 1-2 1.4H7.5"/>';
+const reactRow = p => {
+  const b = r => `<button data-a="react" data-id="${p.id}" data-v="${r}" aria-pressed="${S.react[p.id] === r}" ${mine(p) ? 'disabled' : ''} aria-label="Thumbs ${r}, ${count(p, r)}"><svg viewBox="0 0 24 24" aria-hidden="true" ${r === 'down' ? 'style="transform:rotate(180deg)"' : ''}>${THUMB}</svg>${count(p, r)}</button>`;
+  return `<div class="react">${b('up')}${b('down')}${mine(p) ? '<span class="muted small">Your post · you can’t react to it</span>' : ''}</div>`;
+};
+const byLine = p => `${mine(p) ? 'You' : esc(p.byName)} · ${esc(fmtWhen(p.at))}`;
+const postCard = p => `<article class="post">
+    <button class="post-open" data-a="openPost" data-id="${p.id}">
+      <span class="post-k">${p.kind === 'brew' ? 'Brew' : 'Recipe'} · ${byLine(p)}</span>
+      <span class="post-t">${esc(p.kind === 'brew' ? p.coffee : p.title)}</span>
+      <span class="post-s">${esc((p.kind === 'brew' ? [p.roaster, p.method, p.brewer] : [p.method, p.coffee]).filter(Boolean).join(' · '))}</span>
+      ${cup(p)}
+      ${p.kind === 'brew' ? `<span class="post-side"><span role="img" aria-label="${tasteLabel(p)}">${diamond(p, 46)}</span>${beans(p.rating)}</span>` : ''}
+    </button>${reactRow(p)}</article>`;
+const avatar = () => S.acct === 'none' ? '' : `<button class="av" data-a="openAccount" aria-label="Account: ${esc(ME.name)}">${ME.name[0]}</button>`;
+// Shared by the brew report and a shared brew.
+const statsOf = (x, yl) => [['Dose', x.dose ? `${x.dose} g` : '—'], [yl, x.yield ? `${x.yield} g` : '—'], ['Time', x.time ? fmtDur(+x.time) : '—'], ['Temp', x.temp ? `${x.temp} °C` : '—']];
+const heroBlock = (k, title, m, x, yl) => `<section class="hero">
+        <p class="hero-k">${esc(k)}</p>
+        <h1 class="hero-t">${title}</h1>
+        <p class="hero-m">${m}</p>
+        <p class="hero-ratio"><span>${ratio(x.dose, x.yield) || '—'}</span><small>brew ratio</small></p>
+        <dl class="stats">${statsOf(x, yl).map(([k2, v]) => `<div><dt>${k2}</dt><dd class="mono">${v}</dd></div>`).join('')}</dl>
+      </section>`;
+const tastingBlock = x => `<section class="tasting" role="img" aria-label="${(x.rating ? `Rating ${x.rating} of 5. ` : '') + tasteLabel(x)}">
+        <div class="t-dg" aria-hidden="true">${diamond(x, 132)}${AX.map(([k]) => `<span class="t-ax ${k}">${TASTE.find(t => t[0] === k)[1]}</span>`).join('')}</div>
+        <div class="t-side" aria-hidden="true">${beans(x.rating)}
+          <dl>${TASTE.map(([k, l]) => `<div><dt>${l}</dt><dd class="mono">${x[k] || '–'}<small>/5</small></dd></div>`).join('')}</dl></div>
+      </section>`;
+const facts = rows => { rows = rows.filter(([, v]) => v); return rows.length ? `<dl class="facts">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>` : ''; };
+// spec: Community — what a shared brew publishes (a copy; notes only when chosen).
+const snapshot = (b, notes) => {
+  const c = item('coffee', b.coffee) || {};
+  return { kind: 'brew', coffee: c.name || '', roaster: nameOf('roaster', c.roaster), origin: c.origin || '', process: c.process || '', roastLevel: c.roastLevel || '',
+    method: nameOf('method', b.method), brewer: nameOf('brewer', b.brewer), basket: nameOf('basket', b.basket), grinder: nameOf('grinder', b.grinder), grind: b.grind || '',
+    dose: b.dose, yield: b.yield, yLabel: yLabel(b), temp: b.temp, time: b.time, rating: b.rating, ...Object.fromEntries(TASTE.map(([k]) => [k, b[k]])), notes: notes ? b.notes || '' : '' };
+};
+
 const SCREENS = {
+  community: () => {
+    if (!sub()) return `<header class="page-h with-av"><h1>Community</h1>${avatar()}</header>
+      <section class="hero lock">
+        <p class="hero-k">Subscription</p>
+        <h2 class="hero-t">Brew alongside other brewers</h2>
+        <ul class="perks"><li>Browse recipes and brews shared by home brewers</li><li>Share your own brews and recipes</li><li>React with thumbs up or thumbs down</li></ul>
+        <button class="btn crema full" data-a="subscribe">Subscribe</button>
+        ${S.acct === 'none' ? '<button class="btn ghost on-dark full" data-a="signIn">Already subscribed? Sign in</button>' : `<p class="hero-m small signed">Signed in as ${esc(ME.name)} · no active subscription</p>`}
+      </section>
+      <p class="note">Your coffees, gear and brew reports stay on this phone and stay free${S.acct === 'none' ? ', with no account' : ''}.</p>`;
+    const list = feed(), f = [['all', 'All'], ['recipe', 'Recipes'], ['brew', 'Brews']];
+    return `<header class="page-h with-av"><div><h1>Community</h1><p class="muted">Recipes and brews from other brewers</p></div>${avatar()}</header>
+      <div class="seg" role="group" aria-label="Show">${f.map(([v, l]) => `<button data-a="filter" data-v="${v}" aria-pressed="${S.filter === v}">${l}</button>`).join('')}</div>
+      ${list.length ? list.map(postCard).join('') : empty('Nothing here yet', 'Be the first to share one.')}
+      <button class="fab" data-a="shareWhat"><span aria-hidden="true">+</span> Share</button>`;
+  },
+
+  post: () => {
+    const p = post(); if (!p) return SCREENS.community();
+    const own = mine(p);
+    const tail = own ? `<button class="btn ghost danger-ink full" data-a="askDeletePost">Delete post</button>`
+      : `<div class="row"><button class="link" data-a="report">Report post</button><button class="link danger-link" data-a="askBlock">Block ${esc(p.byName)}</button></div>`;
+    if (p.kind === 'brew') return `${bar('', true)}
+      ${heroBlock(p.roaster || 'Shared brew', esc(p.coffee), `by ${byLine(p)}`, p, p.yLabel)}
+      ${reactRow(p)}
+      ${tastingBlock(p)}
+      ${p.notes ? `<p class="words">${esc(p.notes)}</p>` : ''}
+      <h2 class="day">Coffee</h2>${facts([['Origin', p.origin], ['Process', p.process], ['Roast level', p.roastLevel]])}
+      <h2 class="day">Equipment</h2>${facts([['Brew method', p.method], ['Brewer', p.brewer], ['Basket', p.basket], ['Grinder', [p.grinder, p.grind].filter(Boolean).join(' · ')]])}
+      ${tail}`;
+    return `${bar('', true)}
+      ${heroBlock('Recipe · ' + p.method, esc(p.title), `by ${byLine(p)}`, p, 'Water')}
+      ${reactRow(p)}
+      ${facts([['Coffee', p.coffee], ['Grind', p.grind]])}
+      ${p.steps ? `<h2 class="day">Steps</h2><ol class="steps">${p.steps.split('\n').filter(Boolean).map(l => `<li>${esc(l)}</li>`).join('')}</ol>` : ''}
+      ${tail}`;
+  },
+
+  recipeForm: () => {
+    const d = S.draft, methods = active('method');
+    const num = (k, label, unit) => `<label class="io"><span>${label}</span><input name="${k}" inputmode="decimal" placeholder="0" value="${esc(d[k] ?? '')}" ${inv(k)}><em>${unit}</em></label>`;
+    return `${bar('', true)}
+      <form data-form="recipe" novalidate>
+        <h1 class="fs-k">Share a recipe</h1>
+        <section class="fs"><h2 class="fs-h">Recipe</h2>
+          <label class="field"><span>Fill in from one of your brews</span><select name="from"><option value="">Start empty</option>${byNewest(S.brews).map(b => `<option value="${b.id}" ${d.from === b.id ? 'selected' : ''}>${esc(nameOf('coffee', b.coffee))} · ${esc(nameOf('method', b.method))} · ${esc(fmtWhen(b.at))}</option>`).join('')}</select></label>
+          <label class="field"><span>Title <i class="req">required</i></span><input name="title" value="${esc(d.title ?? '')}" placeholder="e.g. My everyday V60" ${inv('title')}></label>${err('title')}
+          <fieldset class="chips" ${S.errs.method ? 'aria-describedby="e-method"' : ''}><legend>Brew method <i class="req">required</i></legend><div>${methods.map(m => `<label class="chip"><input type="radio" name="method" value="${esc(m.name)}" ${d.method === m.name ? 'checked' : ''}><span>${esc(m.name)}</span></label>`).join('')}</div></fieldset>${err('method')}
+          <label class="field"><span>Coffee</span><input name="coffee" value="${esc(d.coffee ?? '')}" placeholder="e.g. Light-roast washed coffees"></label>
+        </section>
+        <section class="fs"><h2 class="fs-h">Numbers</h2>
+          <div class="io-row">${num('dose', 'Dose', 'g')}<span class="io-mid" aria-hidden="true"><b class="io-ratio">${ratio(d.dose, d.yield) || '1:—'}</b><small>ratio</small></span>${num('yield', 'Yield or water', 'g')}</div>
+          ${err('dose')}${err('yield')}
+          <div class="grid2"><label class="field num"><span>Water temp (°C)</span><input name="temp" inputmode="decimal" value="${esc(d.temp ?? '')}" ${inv('temp')}></label><label class="field num"><span>Brew time</span><input name="time" value="${esc(d.time ?? '')}" placeholder="m:ss" ${inv('time')}></label></div>
+          ${err('temp')}${err('time')}
+          <label class="field"><span>Grind</span><input name="grind" value="${esc(d.grind ?? '')}" placeholder="e.g. 24 clicks on a hand grinder"></label>
+        </section>
+        <section class="fs"><h2 class="fs-h">Steps</h2>
+          <label class="field"><span>One step per line</span><textarea name="steps" rows="5" placeholder="Bloom with 45 g for 45 s.">${esc(d.steps ?? '')}</textarea></label>
+        </section>
+        <div class="savebar"><button class="btn full">Publish recipe</button></div>
+      </form>`;
+  },
+
+  account: () => `${bar('Account', true)}
+    <section class="acct">
+      <span class="av big" aria-hidden="true">${ME.name[0]}</span>
+      <div><p class="acct-n">${esc(ME.name)}</p><p class="muted small">Display name, shown on your posts</p></div>
+    </section>
+    <div class="plan-line ${sub() ? 'on' : ''}"><b>${sub() ? 'Subscribed' : 'Free'}</b><span class="muted small">${sub() ? `Renews 4 January 2027 via the ${STORE()} (illustrative)` : 'No active subscription · no community access'}</span></div>
+    ${sub() ? `<button class="btn ghost full" data-a="manageSub">Manage subscription</button>` : '<button class="btn full" data-a="subscribe">Subscribe</button>'}
+    <p class="note">Your coffees, gear and brew reports are on this phone. They are not part of your account and stay when you sign out.</p>
+    <button class="btn ghost full" data-a="signOut">Sign out</button>
+    <button class="btn ghost danger-ink full" data-a="askDeleteAccount">Delete account</button>`,
+
   brews: () => {
     const list = byNewest(S.brews), [top, ...rest] = list;
     const fab = '<button class="fab" data-a="newBrew"><span aria-hidden="true">+</span> New brew</button>';
@@ -289,23 +422,13 @@ const SCREENS = {
     const gear = [['Brew method', 'method'], ['Grinder', 'grinder'], ['Brewer', 'brewer'], ['Basket', 'basket']]
       .filter(([, k]) => b[k]).map(([l, k]) => [l, nameOf(k, b[k]) + (k === 'grinder' && b.grind ? ` · ${b.grind}` : ''), item(k, b[k])?.archived]);
     const c = item('coffee', b.coffee);
-    const stats = [['Dose', b.dose ? `${b.dose} g` : '—'], [yLabel(b), b.yield ? `${b.yield} g` : '—'], ['Time', b.time ? fmtDur(+b.time) : '—'], ['Temp', b.temp ? `${b.temp} °C` : '—']];
     return `${bar('', true, `<button class="link" data-a="editBrew">Edit</button>`)}
-      <section class="hero">
-        <p class="hero-k">${esc(nameOf('roaster', c?.roaster) || 'Brew report')}</p>
-        <h1 class="hero-t">${esc(c?.name || 'Brew report')} ${c?.archived ? archTag : ''}</h1>
-        <p class="hero-m">${esc(fmtWhen(b.at))}</p>
-        <p class="hero-ratio"><span>${ratio(b.dose, b.yield) || '—'}</span><small>brew ratio</small></p>
-        <dl class="stats">${stats.map(([k, v]) => `<div><dt>${k}</dt><dd class="mono">${v}</dd></div>`).join('')}</dl>
-      </section>
-      <section class="tasting" role="img" aria-label="${(b.rating ? `Rating ${b.rating} of 5. ` : '') + tasteLabel(b)}">
-        <div class="t-dg" aria-hidden="true">${diamond(b, 132)}${AX.map(([k]) => `<span class="t-ax ${k}">${TASTE.find(t => t[0] === k)[1]}</span>`).join('')}</div>
-        <div class="t-side" aria-hidden="true">${beans(b.rating)}
-          <dl>${TASTE.map(([k, l]) => `<div><dt>${l}</dt><dd class="mono">${b[k] || '–'}<small>/5</small></dd></div>`).join('')}</dl></div>
-      </section>
+      ${heroBlock(nameOf('roaster', c?.roaster) || 'Brew report', `${esc(c?.name || 'Brew report')} ${c?.archived ? archTag : ''}`, esc(fmtWhen(b.at)), b, yLabel(b))}
+      ${tastingBlock(b)}
       ${b.notes ? `<p class="words">${esc(b.notes)}</p>` : ''}
       <h2 class="day">Equipment</h2>
       <dl class="facts">${gear.map(([l, v, a]) => `<dt>${l}</dt><dd>${esc(v)} ${a ? archTag : ''}</dd>`).join('')}</dl>
+      <button class="btn ghost full" data-a="shareBrew">Share to community${sub() ? '' : ' <span class="tag">Subscription</span>'}</button>
       <button class="btn ghost danger-ink full" data-a="askDeleteBrew">Delete brew report</button>`;
   },
 };
@@ -350,8 +473,9 @@ function refreshPreview() {
   const html = S.screen === 'brewForm' ? brewPreview(S.draft) : S.type === 'coffee' ? bagPreview(S.draft) : '';
   if (html) p.outerHTML = html;
 }
-const TABS = [['brews', 'Brews'], ['coffees', 'Coffees'], ['gear', 'Gear']];
-const TAB_OF = { brews: 'brews', brew: 'brews', brewForm: 'brews', coffees: 'coffees', coffee: 'coffees', gear: 'gear', list: 'gear', form: null };
+const TABS = [['brews', 'Brews'], ['coffees', 'Coffees'], ['gear', 'Gear'], ['community', 'Community']];
+const TAB_OF = { brews: 'brews', brew: 'brews', brewForm: 'brews', coffees: 'coffees', coffee: 'coffees', gear: 'gear', list: 'gear', form: null, community: 'community', post: 'community', account: 'community', recipeForm: 'community' };
+const NO_TABS = ['form', 'brewForm', 'recipeForm'];
 
 // ------------------------------------------------------------ sheets ---
 const SHEETS = {
@@ -367,6 +491,49 @@ const SHEETS = {
         <p class="muted">No brew report uses it. This can’t be undone.</p>
         <div class="row end"><button class="btn ghost" data-a="closeSheet">Cancel</button><button class="btn danger" data-a="confirmDelete">Delete</button></div>`;
   },
+  signIn: () => `<h2 id="sh-t" tabindex="-1">Sign in</h2>
+    <p class="muted">An account is only needed for the community. Your own brews stay on this phone either way.</p>
+    <div class="stack">${['Continue with Apple', 'Continue with Google', 'Continue with email'].map(l => `<button class="btn ghost full" data-a="doSignIn">${l}</button>`).join('')}</div>
+    <p class="muted small">Sign-in methods are not decided yet (PD-08). Any button signs in (prototype).</p>
+    <div class="row end"><button class="btn ghost" data-a="closeSheet">Cancel</button></div>`,
+  subscribe: () => S.acct === 'none' ? SHEETS.signIn() : `<h2 id="sh-t" tabindex="-1">Join the community</h2>
+    <div class="plan"><span class="plan-p"><b>€3.99</b> / month</span><span class="tag">Illustrative price</span>
+      <ul class="perks dark"><li>Recipes and brews from other brewers</li><li>Share your own</li><li>Thumbs up and down</li></ul></div>
+    <p class="muted small">Billed through the ${STORE()} as an in-app subscription; cancel in your ${STORE()} settings. Price and trial are not decided yet (PD-07).</p>
+    ${S.payErr ? `<p class="err" role="alert">The ${STORE()} couldn’t complete the purchase. You weren’t charged. Try again.</p>` : ''}
+    <div class="row end"><button class="btn ghost" data-a="closeSheet">Not now</button><button class="btn" data-a="buy" ${S.paying ? 'disabled' : ''}>${S.paying ? `Confirming with the ${STORE()}…` : S.payErr ? 'Try again' : 'Subscribe'}</button></div>`,
+  shareWhat: () => `<h2 id="sh-t" tabindex="-1">Share with the community</h2>
+    <div class="stack"><button class="btn full" data-a="pickBrew">Share one of your brews</button><button class="btn ghost full" data-a="writeRecipe">Write a recipe</button></div>
+    <div class="row end"><button class="btn ghost" data-a="closeSheet">Cancel</button></div>`,
+  pickBrew: () => `<h2 id="sh-t" tabindex="-1">Which brew?</h2>
+    <div class="list">${byNewest(S.brews).map(b => `<button class="row-link" data-a="chooseBrew" data-id="${b.id}"><span>${esc(nameOf('coffee', b.coffee))}<span class="muted small block">${esc([nameOf('method', b.method), fmtWhen(b.at)].join(' · '))}</span></span>${beans(b.rating)}</button>`).join('') || '<p class="muted">You have no brew reports yet.</p>'}</div>
+    <div class="row end"><button class="btn ghost" data-a="closeSheet">Cancel</button></div>`,
+  shareBrew: () => {
+    const b = brew(S.shareBid); if (!b) return '<h2 id="sh-t" tabindex="-1">Brew not found</h2><button class="btn ghost" data-a="closeSheet">Close</button>';
+    const x = snapshot(b, S.shareNotes);
+    return `<h2 id="sh-t" tabindex="-1">Share this brew?</h2>
+    <p class="muted small">This is what other brewers will see, as ${esc(ME.name)}. It’s a copy: later changes to your report don’t change the post.</p>
+    ${facts([['Coffee', [x.coffee, x.roaster].filter(Boolean).join(' · ')], ['Origin', [x.origin, x.process, x.roastLevel].filter(Boolean).join(' · ')], ['Method', x.method], ['Brewer', [x.brewer, x.basket].filter(Boolean).join(' · ')], ['Grinder', [x.grinder, x.grind].filter(Boolean).join(' · ')],
+      ['Recipe', [recipeLine(x), ratio(x.dose, x.yield), x.temp ? x.temp + ' °C' : '', x.time ? fmtDur(+x.time) : ''].filter(Boolean).join(' · ')], ['Rating', x.rating ? `${x.rating} of 5` : ''], ['Taste', TASTE.some(([k]) => x[k]) ? tasteLabel(x) : '']])}
+    ${b.notes ? `<label class="switch"><input type="checkbox" data-ctl-local="shareNotes" ${S.shareNotes ? 'checked' : ''}> Include my notes</label>${S.shareNotes ? `<p class="words">${esc(b.notes)}</p>` : ''}` : '<p class="muted small">This report has no notes.</p>'}
+    <div class="row end"><button class="btn ghost" data-a="closeSheet">Cancel</button><button class="btn" data-a="publishBrew">Publish</button></div>`;
+  },
+  deletePost: () => `<h2 id="sh-t" tabindex="-1">Delete this post?</h2>
+    <p class="muted">It disappears from the community, with its reactions. Your own brew reports don’t change. This can’t be undone.</p>
+    <div class="row end"><button class="btn ghost" data-a="closeSheet">Cancel</button><button class="btn danger" data-a="confirmDeletePost">Delete</button></div>`,
+  report: () => `<h2 id="sh-t" tabindex="-1">Report this post</h2>
+    <form data-form="report" novalidate>
+      <fieldset class="chips" ${S.errs.reason ? 'aria-describedby="e-reason"' : ''}><legend>Reason <i class="req">required</i></legend><div>${['Spam', 'Offensive', 'Unsafe advice', 'Something else'].map(r => `<label class="chip"><input type="radio" name="reason" value="${r}" ${S.draft.reason === r ? 'checked' : ''}><span>${r}</span></label>`).join('')}</div></fieldset>${err('reason')}
+      <label class="field"><span>Note (optional)</span><textarea name="note" rows="2">${esc(S.draft.note ?? '')}</textarea></label>
+      <div class="row end"><button type="button" class="btn ghost" data-a="closeSheet">Cancel</button><button class="btn">Send report</button></div>
+    </form>`,
+  block: () => `<h2 id="sh-t" tabindex="-1">Block ${esc(post()?.byName)}?</h2>
+    <p class="muted">You won’t see their posts. They aren’t told.</p>
+    <div class="row end"><button class="btn ghost" data-a="closeSheet">Cancel</button><button class="btn danger" data-a="confirmBlock">Block</button></div>`,
+  deleteAccount: () => `<h2 id="sh-t" tabindex="-1">Delete your account?</h2>
+    <p>Your posts and reactions are deleted from the community. ${sub() ? `Cancel the subscription in your ${STORE()} settings to stop billing.` : ''}</p>
+    <p class="muted">Your coffees, gear and brew reports stay on this phone. This can’t be undone.</p>
+    <div class="row end"><button class="btn ghost" data-a="closeSheet">Cancel</button><button class="btn danger" data-a="confirmDeleteAccount">Delete account</button></div>`,
   deleteBrew: () => `<h2 id="sh-t" tabindex="-1">Delete this brew report?</h2>
     <p class="muted">${esc(nameOf('coffee', brew()?.coffee))} · ${esc(brew() ? fmtWhen(brew().at) : '')}. This can’t be undone.</p>
     <div class="row end"><button class="btn ghost" data-a="closeSheet">Cancel</button><button class="btn danger" data-a="confirmDeleteBrew">Delete</button></div>`,
@@ -374,14 +541,14 @@ const SHEETS = {
 
 // ------------------------------------------------------------ navigation ---
 // A small stack: go() pushes the current place, back() pops it; tabs start a new stack.
-const place = () => ({ screen: S.screen, type: S.type, id: S.id, bid: S.bid });
+const place = () => ({ screen: S.screen, type: S.type, id: S.id, bid: S.bid, pid: S.pid });
 function go(screen, patch = {}, push = true) {
   if (push) S.stack.push(place());
   Object.assign(S, { screen, sheet: null, jumped: null }, patch); render();
 }
-const gone = () => (['brew', 'brewForm'].includes(S.screen) && S.bid && !brew()) || (['coffee', 'form'].includes(S.screen) && S.id && !item());
+const gone = () => (['brew', 'brewForm'].includes(S.screen) && S.bid && !brew()) || (['coffee', 'form'].includes(S.screen) && S.id && !item()) || (S.screen === 'post' && S.pid && !post());
 function back() {
-  do { Object.assign(S, S.stack.pop() || { screen: TAB_OF[S.screen] || 'brews', type: null, id: null, bid: null }); } while (gone());
+  do { Object.assign(S, S.stack.pop() || { screen: TAB_OF[S.screen] || 'brews', type: null, id: null, bid: null, pid: null }); } while (gone());
   S.draft = {}; S.errs = {}; S.sheet = null; S.jumped = null; render();
 }
 const openItemForm = (type, id) => { S.draft = id ? { ...item(type, id) } : {}; S.errs = {}; go('form', { type, id: id || null }); };
@@ -391,7 +558,7 @@ const openBrewForm = (bid, coffee) => { S.draft = bid ? brewToDraft(brew(bid)) :
 // ------------------------------------------------------------ actions ---
 const A = {
   back: () => back(),
-  tab: t => { S.stack = []; S.draft = {}; S.errs = {}; go(t.dataset.v, { type: null, id: null, bid: null }, false); },
+  tab: t => { S.stack = []; S.draft = {}; S.errs = {}; go(t.dataset.v, { type: null, id: null, bid: null, pid: null }, false); },
   openBrew: t => go('brew', { bid: t.dataset.id }),
   openCoffee: t => go('coffee', { type: 'coffee', id: t.dataset.id }),
   openType: t => go('list', { type: t.dataset.v, id: null }),
@@ -413,6 +580,46 @@ const A = {
     i.archived = false; if (S.screen === 'form') S.draft.archived = false; render(false); toast('Unarchived.');
   },
   closeSheet: () => closeSheet(),
+  // Community: every action that changes community data checks the subscription (sub()).
+  signIn: () => { S.after = null; sheet('signIn'); },
+  doSignIn: () => { S.acct = 'free'; S.jumped = null; toast(`Signed in as ${ME.name} (prototype).`); if (S.after === 'subscribe') { S.after = null; S.sheet = null; render(false); return sheet('subscribe'); } closeSheet(); render(false); },
+  subscribe: () => { S.payErr = false; S.after = S.acct === 'none' ? 'subscribe' : null; sheet('subscribe'); },
+  buy: () => {
+    if (S.acct === 'none' || S.paying) return;
+    S.paying = true; S.payErr = false; renderLayer();
+    setTimeout(() => {
+      S.paying = false; if (S.sheet !== 'subscribe') return;
+      if (S.failNext) { S.failNext = false; S.payErr = true; renderLayer(); renderCtl(); return; }
+      S.acct = 'sub'; S.jumped = null; closeSheet(); render(false); toast('Subscribed. Welcome to the community.');
+    }, 1200);
+  },
+  openAccount: () => go('account'),
+  manageSub: () => toast(`Opens subscription settings in the ${STORE()} (prototype).`),
+  signOut: () => { S.acct = 'none'; S.react = {}; S.stack = []; go('community', { pid: null }, false); toast('Signed out. Your brews are still here.'); },
+  askDeleteAccount: () => sheet('deleteAccount'),
+  confirmDeleteAccount: () => { S.posts = S.posts.filter(p => !mine(p)); S.react = {}; S.acct = 'none'; S.sheet = null; renderLayer(); S.stack = []; go('community', { pid: null }, false); toast('Account deleted. Your brews are still on this phone.'); },
+  filter: t => { S.filter = t.dataset.v; render(false); $(`[data-a="filter"][data-v="${t.dataset.v}"]`)?.focus({ preventScroll: true }); },
+  openPost: t => sub() && go('post', { pid: t.dataset.id }),
+  react: t => {
+    const p = post(t.dataset.id); if (!sub() || !p || mine(p)) return;
+    const r = t.dataset.v; if (S.react[p.id] === r) delete S.react[p.id]; else S.react[p.id] = r;
+    render(false); $(`[data-a="react"][data-id="${p.id}"][data-v="${r}"]`)?.focus({ preventScroll: true });
+  },
+  shareWhat: () => sub() && sheet('shareWhat'),
+  pickBrew: () => sub() && sheet('pickBrew'),
+  chooseBrew: t => { if (!sub()) return; S.shareBid = t.dataset.id; S.shareNotes = false; sheet('shareBrew'); },
+  shareBrew: () => { if (!sub()) return A.subscribe(); S.shareBid = S.bid; S.shareNotes = false; sheet('shareBrew'); },
+  publishBrew: () => {
+    const b = brew(S.shareBid); if (!sub() || !b) return;
+    const id = 'p' + Date.now(); S.posts.push({ id, by: ME.id, byName: ME.name, at: nowLocal(), up: 0, down: 0, ...snapshot(b, S.shareNotes) });
+    S.sheet = null; renderLayer(); S.filter = 'all'; S.stack = [{ screen: 'community' }]; go('post', { pid: id, bid: null }, false); toast('Shared with the community.');
+  },
+  writeRecipe: () => { if (!sub()) return; S.sheet = null; renderLayer(); S.draft = {}; S.errs = {}; go('recipeForm'); },
+  askDeletePost: () => mine(post()) && sheet('deletePost'),
+  confirmDeletePost: () => { S.posts = S.posts.filter(p => p.id !== S.pid); delete S.react[S.pid]; closeSheet(); back(); toast('Post deleted.'); },
+  report: () => { if (!sub()) return; S.draft = {}; S.errs = {}; sheet('report'); },
+  askBlock: () => sub() && sheet('block'),
+  confirmBlock: () => { const p = post(); if (!sub() || !p) return; S.blocked.push(p.by); closeSheet(); back(); toast(`${p.byName} is blocked. You won’t see their posts.`); },
   clearField: t => { S.draft[t.dataset.v] = ''; render(false); },
   pickRoast: t => { S.draft.roastLevel = t.dataset.v; render(false); $(`[data-a="pickRoast"][data-v="${t.dataset.v}"]`)?.focus({ preventScroll: true }); },
 };
@@ -420,6 +627,26 @@ const A = {
 function checkNums(pairs) { for (const [k, v] of pairs) if (!posNum(v)) S.errs[k] = 'Enter a number greater than 0.'; }
 function showErrors() { render(false); const k = Object.keys(S.errs)[0]; $(`[name="${k}"]`)?.focus(); }
 const FORMS = {
+  // spec: Community — share a recipe (title* and brew method* required; Validation applies).
+  recipe: fm => {
+    if (!sub()) return;
+    const d = S.draft; S.errs = {};
+    for (const el of fm.elements) if (el.name && el.type !== 'radio' && el.name !== 'from') d[el.name] = el.value.trim();
+    if (!d.title) S.errs.title = 'Enter a title.';
+    if (!d.method) S.errs.method = 'Choose a brew method.';
+    checkNums([['dose', d.dose], ['yield', d.yield], ['temp', d.temp]]);
+    if (d.time && !(parseDur(d.time) > 0)) S.errs.time = 'Enter the time as m:ss (for example 3:30) or h:mm:ss, greater than 0.';
+    if (Object.keys(S.errs).length) return showErrors();
+    const n = v => v === '' || v == null ? '' : +v, id = 'p' + Date.now();
+    S.posts.push({ id, kind: 'recipe', by: ME.id, byName: ME.name, at: nowLocal(), title: d.title, method: d.method, coffee: d.coffee, grind: d.grind, steps: d.steps,
+      dose: n(d.dose), yield: n(d.yield), temp: n(d.temp), time: d.time ? parseDur(d.time) : '', up: 0, down: 0 });
+    S.draft = {}; S.filter = 'all'; S.stack = [{ screen: 'community' }]; go('post', { pid: id }, false); toast('Recipe shared with the community.');
+  },
+  report: fm => {
+    S.draft.reason = fm.querySelector('[name="reason"]:checked')?.value || ''; S.draft.note = fm.note.value;
+    if (!S.draft.reason) { S.errs = { reason: 'Choose a reason.' }; renderLayer(); return $('#layer [name="reason"]')?.focus(); }
+    S.errs = {}; S.draft = {}; closeSheet(); toast('Report sent. Thanks for keeping the community useful.');
+  },
   item: fm => {
     const t = T[S.type], d = S.draft; S.errs = {};
     for (const fd of t.fields) d[fd.k] = (fm[fd.k]?.value ?? '').trim();
@@ -459,11 +686,13 @@ function frameTop() {
 }
 let lastKey = '';
 function render(enter = true) {
-  const s = SCREENS[S.screen] ? S.screen : 'brews', key = [s, S.type, S.id, S.bid].join(':');
+  // spec: Plans and accounts — without an active subscription the community shows no shared content.
+  if ((!sub() && ['post', 'recipeForm'].includes(S.screen)) || (S.acct === 'none' && S.screen === 'account')) Object.assign(S, { screen: 'community', stack: [], pid: null });
+  const s = SCREENS[S.screen] ? S.screen : 'brews', key = [s, S.type, S.id, S.bid, S.pid].join(':');
   const y = $('#scroll')?.scrollTop || 0;
   const d = $('#device'); Object.assign(d.dataset, { platform: S.platform, device: S.device, orient: S.orient }); d.classList.toggle('big', S.big);
   const cur = TAB_OF[s] ?? (S.type === 'coffee' ? 'coffees' : 'gear');
-  const tabs = ['form', 'brewForm'].includes(s) ? '' : `<nav class="tabs" aria-label="Sections">${TABS.map(([k, l]) => `<button data-a="tab" data-v="${k}" ${cur === k ? 'aria-current="page"' : ''}><span class="ti"><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg></span><span>${l}</span></button>`).join('')}</nav>`;
+  const tabs = NO_TABS.includes(s) ? '' : `<nav class="tabs" aria-label="Sections">${TABS.map(([k, l]) => `<button data-a="tab" data-v="${k}" ${cur === k ? 'aria-current="page"' : ''}><span class="ti"><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg></span><span>${l}</span></button>`).join('')}</nav>`;
   $('#app').innerHTML = frameTop() + `<div class="body"><main class="scroll" id="scroll" tabindex="-1">${SCREENS[s]()}</main></div>` + tabs + '<span class="home-ind" aria-hidden="true"></span>';
   const sc = $('#scroll');
   if (key !== lastKey) { sc.scrollTop = 0; if (enter && !calm()) sc.classList.add('enter'); } else sc.scrollTop = y;
@@ -496,13 +725,28 @@ const FLOW = [
   ['Brew reports', [['brews', 'Brew list'], ['no-brews', 'No brews yet (clears reports)'], ['new-brew', 'New brew report'], ['brew-errors', 'Brew form with errors'], ['espresso-brew', 'New espresso brew (basket)'], ['brew', 'Brew report'], ['brew-cold', 'Cold brew (hours)'], ['brew-archived', 'Report using archived items'], ['edit-brew', 'Edit a brew report'], ['delete-brew', 'Delete a brew report']]],
   ['Coffees', [['coffees', 'Coffee list'], ['coffee', 'Coffee with its reports'], ['new-coffee', 'Add a coffee'], ['coffee-dup', 'Duplicate coffee name']]],
   ['Gear', [['gear', 'Gear overview'], ['grinders', 'Grinders'], ['roaster', 'Edit a roaster'], ['edit-brewer', 'Edit an espresso machine'], ['new-basket', 'Add a basket'], ['delete-unused', 'Delete an unused item'], ['archive-used', 'Delete a used item (archives)'], ['archive-roaster', 'Delete a roaster used by a coffee'], ['archived', 'Archived items, unarchive']]],
+  ['Community', [['community-locked', 'Community, no account (free)'], ['community-signed', 'Community, signed in without subscription'], ['sign-in', 'Sign in'], ['subscribe', 'Subscribe'], ['subscribe-fail', 'Subscribe, purchase fails'], ['feed', 'Community feed'], ['post-brew', 'Shared brew'], ['post-recipe', 'Shared recipe'], ['own-post', 'Your post (delete)'], ['share-brew', 'Share a brew'], ['write-recipe', 'Write a recipe'], ['recipe-errors', 'Recipe with errors'], ['report', 'Report a post'], ['account', 'Account'], ['delete-account', 'Delete account']]],
   ['Display', [['android', 'Android'], ['bigtext', 'Large text']]],
 ];
 const on = s => S.screen === s && !S.sheet;
 const formOf = type => on('form') && S.type === type;
 const REQS = [
   { sec: 'Platforms and scope', id: 'P1', text: 'iOS and Android', prov: true, shows: () => true, go: 'android', how: 'Switch Platform above the device.' },
-  { sec: 'Platforms and scope', id: 'P2', text: 'Single user, data on the device, no sign-in, works offline', shows: () => on('brews'), go: 'brews', how: 'There is no sign-in and no network call anywhere in the prototype.' },
+  { sec: 'Platforms and scope', id: 'P2', text: 'Own data stays on the device; free use needs no account; everything but the community works offline', shows: () => on('brews') && S.acct === 'none', go: 'free-brews', how: 'Use Brews, Coffees and Gear with Account set to “No account”.' },
+  { sec: 'Plans and accounts', id: 'A1', text: 'Community tab always visible; free users see what it offers and how to subscribe, but no shared content', shows: () => on('community') && !sub(), go: 'community-locked' },
+  { sec: 'Plans and accounts', id: 'A2', text: 'Signed in without an active subscription (never or lapsed) counts as Free; own data is unaffected', shows: () => on('community') && S.acct === 'free', go: 'community-signed', how: 'Switch Account to “Signed in, not subscribed” while on a post: the community locks, your brews stay.' },
+  { sec: 'Plans and accounts', id: 'A3', text: 'Subscribed users have the community', shows: () => (on('community') || on('post')) && sub(), go: 'feed' },
+  { sec: 'Plans and accounts', id: 'A4', text: 'Subscription is an App Store / Google Play in-app purchase', shows: () => S.sheet === 'subscribe' && S.acct !== 'none', go: 'subscribe', how: 'Press Subscribe: after a moment the community opens. Switch Platform to see Google Play.' },
+  { sec: 'Plans and accounts', id: 'A5', text: 'An account has a display name, shown on posts', shows: () => on('account') || on('post'), go: 'account' },
+  { sec: 'Plans and accounts', id: 'A6', text: 'Sign out; delete the account after confirmation (deletes posts and reactions, not own data)', shows: () => on('account') || S.sheet === 'deleteAccount', go: 'delete-account', how: 'Press Delete account: your post leaves the feed; Brews are unchanged.' },
+  { sec: 'Community', id: 'K1', text: 'Feed, newest first, filtered to all, recipes or brews', shows: () => on('community') && sub(), go: 'feed', how: 'Press Recipes, then Brews.' },
+  { sec: 'Community', id: 'K2', text: 'Opening a post shows its details', shows: () => on('post'), go: 'post-brew' },
+  { sec: 'Community', id: 'K3', text: 'Share a brew: preview of the published fields; notes only if included; the post is a copy', prov: true, shows: () => S.sheet === 'shareBrew', go: 'share-brew', how: 'Tick “Include my notes” and Publish: the post opens and leads the feed.' },
+  { sec: 'Community', id: 'K4', text: 'Share a recipe: title*, brew method*, coffee, numbers, grind, steps; can be filled from a brew', prov: true, shows: () => on('recipeForm'), go: 'write-recipe', how: 'Pick a brew under “Fill in from one of your brews”: the fields fill in.' },
+  { sec: 'Community', id: 'K5', text: 'Recipe form shows missing fields and invalid numbers', prov: true, shows: () => on('recipeForm') && Object.keys(S.errs).length > 0, go: 'recipe-errors' },
+  { sec: 'Community', id: 'K6', text: 'The author deletes their own post after confirmation; no editing in this version', prov: true, shows: () => S.sheet === 'deletePost' || (on('post') && mine(post())), go: 'own-post', how: 'Press Delete post.' },
+  { sec: 'Community', id: 'K7', text: 'One reaction per post: thumbs up or down; again removes, the other switches; both counts shown; none on own posts', prov: true, shows: () => (on('community') || on('post')) && sub(), go: 'feed', how: 'Press thumbs up, then thumbs down, then thumbs down again: the counts follow.' },
+  { sec: 'Community', id: 'K8', text: 'Report a post with a reason and note; block a user to hide their posts', shows: () => ['report', 'block'].includes(S.sheet), go: 'report', how: 'Send without a reason: an error appears. Then Block from a post.' },
   { sec: 'Managing catalog items', id: 'M1', text: 'Each item type has a list to add, edit and delete items', shows: () => on('list') || on('coffees'), go: 'grinders', how: 'Add, open and edit an item from the list.' },
   { sec: 'Managing catalog items', id: 'M2', text: 'Deleting an unused item removes it after confirmation', shows: () => S.sheet === 'delete' && !usage(S.type, S.id).used, go: 'delete-unused', how: 'Press Delete: the item leaves the list.' },
   { sec: 'Managing catalog items', id: 'M3', text: 'Deleting a used item archives it instead, and says so', shows: () => S.sheet === 'delete' && usage(S.type, S.id).used, go: 'archive-used', how: 'Press Archive: a message confirms it, the form shows “Archived”.' },
@@ -532,14 +776,19 @@ const REQS = [
   { sec: 'Validation', id: 'V3', text: 'Missing required fields are shown; entered values are kept', prov: true, shows: () => on('brewForm') && (S.errs.coffee || S.errs.method || S.errs.at), go: 'brew-errors' },
   { sec: 'Managing catalog items', id: 'M8', text: 'Unarchiving is refused while an active item has the same name', prov: true, shows: () => false, go: 'archived', how: 'Add a grinder named “Blade grinder”, then unarchive the archived one: it is refused.' },
   { sec: 'Open product decisions', id: 'PD-05', text: 'Data export and backup', status: 'open', go: null },
-  { sec: 'Open product decisions', id: 'PD-06', text: 'Further features (statistics, brew again, photos, TDS)', status: 'open', go: null },
+  { sec: 'Open product decisions', id: 'PD-06', text: 'Further features (statistics, brew again, photos, comments, TDS)', status: 'open', go: null },
+  { sec: 'Open product decisions', id: 'PD-07', text: 'Subscription price and trial (price shown is illustrative)', status: 'open', go: null },
+  { sec: 'Open product decisions', id: 'PD-08', text: 'Sign-in methods (buttons shown are placeholders)', status: 'open', go: null },
+  { sec: 'Open product decisions', id: 'PD-09', text: 'What happens to a lapsed subscriber’s posts', status: 'open', go: null },
+  { sec: 'Open product decisions', id: 'PD-10', text: 'Moderation of reported posts', status: 'open', go: null },
 ];
 // Jumps keep the reviewer's data; ensure() re-adds a sample item only if it was deleted.
 function ensure(type, id) {
   if (type === 'brew') { if (!brew(id)) S.brews.push(seed().brews.find(b => b.id === id)); return; }
   if (!item(type, id)) S.items[type].push(seed().items[type].find(i => i.id === id));
 }
-const at = (stack, screen, patch = {}) => { S.stack = stack.map(s => typeof s === 'string' ? { screen: s } : s); Object.assign(S, { type: null, id: null, bid: null, screen }, patch); };
+const at = (stack, screen, patch = {}) => { S.stack = stack.map(s => typeof s === 'string' ? { screen: s } : s); Object.assign(S, { type: null, id: null, bid: null, pid: null, screen }, patch); };
+const ensurePost = id => { if (!post(id)) S.posts.push(seed().posts.find(p => p.id === id)); };
 const itemForm = (stack, type, id) => { if (id) ensure(type, id); at(stack, 'form', { type, id: id || null }); S.draft = id ? { ...item(type, id) } : {}; };
 const brewDraft = bid => { ensure('brew', bid); S.draft = brewToDraft(brew(bid)); };
 const JUMPS = { // never deletes, archives or saves on the reviewer's behalf
@@ -567,6 +816,22 @@ const JUMPS = { // never deletes, archives or saves on the reviewer's behalf
   'delete-unused': () => { itemForm(['gear', { screen: 'list', type: 'brewer' }], 'brewer', 'br2'); if (!usage('brewer', 'br2').used && !item().archived) S.sheet = 'delete'; },
   'archive-used': () => { itemForm(['gear', { screen: 'list', type: 'grinder' }], 'grinder', 'g1'); if (!item().archived) S.sheet = 'delete'; },
   archived: () => { S.showArch = true; at(['gear'], 'list', { type: 'grinder' }); },
+  'free-brews': () => { S.acct = 'none'; at([], 'brews'); },
+  'community-locked': () => { S.acct = 'none'; at([], 'community'); },
+  'community-signed': () => { S.acct = 'free'; at([], 'community'); },
+  'sign-in': () => { S.acct = 'none'; at([], 'community'); S.sheet = 'signIn'; },
+  subscribe: () => { S.acct = 'free'; S.payErr = false; at([], 'community'); S.sheet = 'subscribe'; },
+  'subscribe-fail': () => { S.acct = 'free'; S.failNext = true; S.payErr = false; at([], 'community'); S.sheet = 'subscribe'; },
+  feed: () => { S.acct = 'sub'; S.filter = 'all'; at([], 'community'); },
+  'post-brew': () => { S.acct = 'sub'; ensurePost('p1'); at(['community'], 'post', { pid: 'p1' }); },
+  'post-recipe': () => { S.acct = 'sub'; ensurePost('p2'); at(['community'], 'post', { pid: 'p2' }); },
+  'own-post': () => { S.acct = 'sub'; ensurePost('p4'); at(['community'], 'post', { pid: 'p4' }); },
+  'share-brew': () => { S.acct = 'sub'; ensure('brew', 'w2'); at(['brews'], 'brew', { bid: 'w2' }); S.shareBid = 'w2'; S.shareNotes = false; S.sheet = 'shareBrew'; },
+  'write-recipe': () => { S.acct = 'sub'; at(['community'], 'recipeForm'); },
+  'recipe-errors': () => { S.acct = 'sub'; at(['community'], 'recipeForm'); S.draft = { coffee: 'Ethiopian naturals', dose: '15', yield: '-250', time: '3' }; S.errs = { title: 'Enter a title.', method: 'Choose a brew method.', yield: 'Enter a number greater than 0.', time: 'Enter the time as m:ss (for example 3:30) or h:mm:ss, greater than 0.' }; },
+  report: () => { S.acct = 'sub'; ensurePost('p3'); S.blocked = S.blocked.filter(u => u !== 'u3'); at(['community'], 'post', { pid: 'p3' }); S.sheet = 'report'; },
+  account: () => { S.acct = 'sub'; at(['community'], 'account'); },
+  'delete-account': () => { S.acct = 'sub'; at(['community'], 'account'); S.sheet = 'deleteAccount'; },
   android: () => { S.platform = 'android'; at([], 'brews'); },
   bigtext: () => { S.big = true; ensure('brew', 'w2'); at(['brews'], 'brew', { bid: 'w2' }); },
 };
@@ -593,7 +858,8 @@ function renderRails() {
 }
 function renderCtl() {
   const g = (label, ctl, opts) => `<div class="ctl-g" role="group" aria-label="${label}"><span class="ctl-l">${label}</span>${opts.map(([v, l]) => `<button data-ctl="${ctl}" data-v="${v}" aria-pressed="${S[ctl] === v}">${l}</button>`).join('')}</div>`;
-  $('#ctl').innerHTML = `<div class="ctl-row">${g('Platform', 'platform', PLATFORMS)}<div class="ctl-g" role="group" aria-label="Accessibility"><span class="ctl-l">Accessibility</span><button data-ctl="big" aria-pressed="${S.big}">Large text</button></div></div>`;
+  $('#ctl').innerHTML = `<div class="ctl-row">${g('Platform', 'platform', PLATFORMS)}<div class="ctl-g" role="group" aria-label="Accessibility"><span class="ctl-l">Accessibility</span><button data-ctl="big" aria-pressed="${S.big}">Large text</button></div></div>
+    <div class="ctl-row">${g('Account', 'acct', [['none', 'No account (free)'], ['free', 'Signed in, not subscribed'], ['sub', 'Subscribed']])}<div class="ctl-g" role="group" aria-label="Simulate"><span class="ctl-l">Simulate</span><button data-ctl="failNext" aria-pressed="${S.failNext}">Next purchase fails</button></div></div>`;
 }
 
 // ------------------------------------------------------------- wiring ---
@@ -605,6 +871,7 @@ document.addEventListener('click', e => {
     const c = t.dataset.ctl, sel = `[data-ctl="${c}"]${t.dataset.v ? `[data-v="${t.dataset.v}"]` : ''}`;
     if (c === 'reset') { reset(); history.pushState(null, '', location.pathname + location.search); render(); return refocus(sel); }
     if (t.dataset.v) S[c] = t.dataset.v; else S[c] = !S[c];
+    if (c === 'acct') { S.sheet = null; S.paying = false; S.payErr = false; if (S.acct === 'none') S.react = {}; }
     S.jumped = null; render(false); return refocus(sel);
   }
   if (t.disabled) return;
@@ -624,8 +891,11 @@ document.addEventListener('input', e => {
   const name = e.target.name, prev = S.draft[name]; S.draft[name] = e.target.value;
   if (name === 'brewer' && fm.dataset.form === 'brew') onBrewer(prev);
   if (name === 'method' && fm.dataset.form === 'brew') onMethod();
+  if (name === 'from' && fm.dataset.form === 'recipe') return prefillRecipe();
+  if (fm.dataset.form === 'report') return;
   // Chips, beans and bars redraw to show the choice; typed fields only refresh the preview (keeps the caret).
   if (e.target.type === 'radio') { delete S.errs[name]; render(false); return $(`[name="${name}"]:checked`)?.focus({ preventScroll: true }); }
+  if (['dose', 'yield'].includes(name) && $('.io-ratio')) $('.io-ratio').textContent = ratio(S.draft.dose, S.draft.yield) || '1:—';
   if (['dose', 'yield'].includes(name) && $('#ratio')) $('#ratio').textContent = ratio(S.draft.dose, S.draft.yield) || '1:—';
   refreshPreview();
 });
@@ -635,6 +905,13 @@ function onBrewer(prev) {
   const d = S.draft, b = item('brewer', d.brewer), def = b?.method;
   if (def && !item('method', def)?.archived && (!d.method || d.method === item('brewer', prev)?.method)) d.method = def;
   if (d.basket && item('basket', d.basket)?.machine !== d.brewer) d.basket = '';
+}
+// spec: Community — a recipe can be pre-filled from one of the user's brew reports.
+function prefillRecipe() {
+  const d = S.draft, b = brew(d.from); if (!b) return render(false);
+  Object.assign(d, { method: nameOf('method', b.method), coffee: nameOf('coffee', b.coffee), dose: b.dose ?? '', yield: b.yield ?? '', temp: b.temp ?? '', time: b.time ? fmtDur(+b.time) : '',
+    grind: [b.grind, nameOf('grinder', b.grinder)].filter(Boolean).join(' on '), title: d.title || `${nameOf('coffee', b.coffee)} ${nameOf('method', b.method).toLowerCase()}` });
+  render(false); $('[name="from"]')?.focus({ preventScroll: true });
 }
 // spec: Brew reports — the brewer list shows only brewers for the chosen method (or with no default method);
 // changing the method clears a brewer, and its basket, that no longer fits.

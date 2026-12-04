@@ -344,3 +344,48 @@ button { cursor: pointer; }
   .rail { overflow: visible; border: 0 !important; border-top: 1px solid var(--line) !important; }
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+/* ---------- Community (spec: Plans and accounts, Community) ---------- */
+.page-h.with-av { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.av { flex: none; width: 40px; height: 40px; border-radius: 50%; border: 0; display: grid; place-items: center; background: var(--crema-tint); color: var(--crema-ink); font: 600 1.15em var(--disp); }
+.av.big { width: 58px; height: 58px; font-size: 1.6em; }
+.seg { display: flex; gap: 6px; margin: 12px 0 2px; }
+.seg button { border: 0; border-radius: 999px; padding: 7px 15px; background: var(--sunk); font-weight: 600; font-size: .9em; }
+.seg button[aria-pressed="true"] { background: var(--roast); color: var(--on-roast); }
+.post { padding: 14px 0 12px; border-bottom: 1px solid var(--line); }
+.post-open { display: grid; grid-template-columns: 1fr auto; column-gap: 14px; width: 100%; text-align: left; border: 0; background: none; padding: 0; }
+.post-open > :not(.post-side) { grid-column: 1; }
+.post-k { font-size: .7em; font-weight: 700; text-transform: uppercase; letter-spacing: .12em; color: var(--crema-ink); }
+.post-t { font: 600 1.22em/1.15 var(--disp); letter-spacing: -.01em; margin-top: 4px; }
+.post-s { color: var(--mute); font-size: .86em; margin-top: 2px; }
+.post-open .cup { margin: 6px 0 0; }
+.post-side { grid-column: 2; grid-row: 2 / span 3; display: grid; justify-items: center; gap: 6px; align-self: center; }
+.react { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
+.react button { display: inline-flex; align-items: center; gap: 6px; border: 0; border-radius: 999px; padding: 6px 13px 6px 10px; background: var(--sunk); font: 500 .85em var(--mono); min-height: 34px; }
+.react svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; }
+.react button[aria-pressed="true"] { background: var(--roast); color: var(--on-roast); }
+.react button[aria-pressed="true"] svg { fill: var(--crema); stroke: var(--crema); }
+.react button:disabled { opacity: .5; cursor: default; }
+.hero + .react { margin: 12px 0 0; }
+.steps { margin: 8px 0 14px; padding-left: 1.4em; }
+.steps li { margin: 8px 0; padding-left: 4px; }
+.steps li::marker { font: 600 .9em var(--mono); color: var(--crema-ink); }
+.danger-link { color: var(--danger); }
+.lock { margin-top: 12px; }
+.lock .hero-t { font-size: 1.9em; margin-bottom: 12px; }
+.lock .btn { margin-top: 10px; }
+.lock .signed { margin-top: 12px; }
+.perks { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 9px; }
+.perks li { position: relative; padding-left: 20px; }
+.perks li::before { content: ""; position: absolute; left: 2px; top: .45em; width: 8px; height: 8px; border-radius: 50%; background: var(--crema); }
+.perks.dark { margin-top: 12px; }
+.btn.crema { background: var(--crema); color: var(--roast); }
+.btn.on-dark { color: var(--on-roast); box-shadow: inset 0 0 0 1px rgba(245,238,228,.3); }
+.plan { margin: 8px 0 12px; padding: 16px 18px; border-radius: 22px; background: var(--paper); box-shadow: inset 0 0 0 1px var(--line); }
+.plan-p { margin-right: 10px; } .plan-p b { font: 600 1.9em var(--disp); }
+.stack { display: grid; gap: 8px; margin: 12px 0; } .stack .btn.full { margin: 0; }
+.acct { display: flex; align-items: center; gap: 14px; margin: 10px 0 16px; }
+.acct-n { margin: 0; font: 600 1.4em var(--disp); }
+.plan-line { display: grid; gap: 2px; padding: 14px 16px; border-radius: 18px; background: var(--sunk); }
+.plan-line.on { background: var(--roast); color: var(--on-roast); } .plan-line.on .muted { color: var(--on-roast-mute); }
+.sheet .facts { font-size: .92em; }
