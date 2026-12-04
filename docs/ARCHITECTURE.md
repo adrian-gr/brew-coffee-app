@@ -12,6 +12,8 @@ A React Native mobile app built with Expo (managed workflow, TypeScript), plus a
 
 - **On the device:** the user's own catalog items and brew reports. They are never uploaded.
 - **On the backend:** accounts, community posts, reactions, reports, and blocks. A post is a copy the user chose to publish, not a link to their local data.
+- **App catalog:** a read-only list of coffees and gear maintained by the app team on the backend. Picking an entry copies it into the user's local catalog; the copy keeps no link to the entry.
+- **Places:** roasters and shops for the [map](PRODUCT_REQUIREMENTS.md#map-of-roasters-and-shops), maintained by the app team on the backend: name, kind (roaster or shop), city, address, coordinates, and the app-catalog coffees offered. A user's coffee is matched to a catalog coffee by name and roaster name, since copies keep no link.
 
 ## Data model
 
@@ -42,3 +44,4 @@ To be defined as features land. Keep UI components free of persistence details s
 - **TD-04 Test tooling:** unit/component test runner and any end-to-end tool (see [Testing](TESTING.md)).
 - **TD-05 Backend and sign-in provider:** for example Supabase or Firebase; a new dependency that needs approval.
 - **TD-06 Subscription status:** how the app and backend learn the store subscription state (for example RevenueCat or the stores' server APIs).
+- **TD-07 Map and location:** map library and tile provider (for example `react-native-maps` or MapLibre) and `expo-location` for Near me; new dependencies that need approval.

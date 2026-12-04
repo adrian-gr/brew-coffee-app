@@ -21,7 +21,7 @@ A section's status applies to everything in it unless a line states otherwise. [
 | Technology | React Native mobile app. | Confirmed |
 | Platforms | iOS and Android. | Provisional |
 | Users and data | The user's own coffees, catalog items, and brew reports are stored only on the device. An account exists only for the [community](#community); free use needs no account. | Confirmed |
-| Connectivity | Everything except the community works fully offline. The community needs a connection. | Confirmed |
+| Connectivity | Everything except the subscriber features (community, app catalog, map) works fully offline. Those need a connection. | Confirmed |
 | Sync and backup | Cloud sync and backup of the user's own data are out of scope. Export is [PD-05](#open-product-decisions). | Confirmed |
 
 ## Managing catalog items
@@ -87,8 +87,8 @@ Status: Confirmed unless a line states otherwise.
 
 | Plan | Who | Access |
 | --- | --- | --- |
-| Free | Anyone; no account needed. Also a signed-in user without an active subscription (never subscribed, or lapsed). | All own-data features: catalog and brew reports. No access to the community. |
-| Subscribed | A signed-in user with an active subscription. | Everything in Free, plus the community. |
+| Free | Anyone; no account needed. Also a signed-in user without an active subscription (never subscribed, or lapsed). | All own-data features: catalog items and brew reports, entered by hand. No access to the community, the [app catalog](#app-catalog), or the [map](#map-of-roasters-and-shops). |
+| Subscribed | A signed-in user with an active subscription. | Everything in Free, plus the community, the [app catalog](#app-catalog), and the [map](#map-of-roasters-and-shops). |
 
 - The Community tab is always visible. For a free user it describes what the community offers and how to subscribe (and sign in, without an account), and shows no shared content.
 - A subscription is bought as an in-app purchase through the App Store or Google Play. Price and trial are [PD-07](#open-product-decisions).
@@ -108,6 +108,35 @@ Subscribers share two kinds of post: a *brew* (a brew report with its result) an
 - **Reactions:** a subscriber can give each post one reaction, thumbs up or thumbs down. Choosing the same reaction again removes it; choosing the other one switches it. A post shows the count of each. Authors cannot react to their own posts (Provisional).
 - **Safety:** a subscriber can report a post with a reason and an optional note, and block a user, which hides that user's posts from them. How reported posts are handled is [PD-10](#open-product-decisions).
 
+## App catalog
+
+Status: Confirmed; catalog contents are Provisional.
+
+The app catalog is a list of coffees and gear maintained by the app team: roasters, coffees (with their roaster), brew methods, brewers, baskets, and grinders, with their [catalog fields](#catalog-fields) filled in. Users do not add to it.
+
+- When adding a coffee or gear item, a subscriber can search the app catalog for that item type and pick an entry instead of typing everything. The entry fills in the form; the user can change any field before saving.
+- The saved item is the user's own copy, stored on the device like any other item: it can be edited, archived, and deleted, works offline, and does not change when the app catalog changes.
+- Picking a coffee also fills in its roaster: an existing roaster of the same name is used; otherwise the roaster is added when the coffee is saved.
+- Picking a brewer fills in its default brew method when the user has a brew method of that name.
+- A picked basket still needs the user's espresso machine.
+- [Validation](#validation) applies as usual, so picking an item the user already has is refused as a duplicate name.
+- A free user enters everything by hand; the add form tells them the app catalog comes with a subscription.
+- The app catalog needs a connection.
+
+## Map of roasters and shops
+
+Status: Confirmed; place fields and coverage are Provisional.
+
+A map of places that offer coffees: roasters and shops (for example specialty coffee shops and cafés that sell beans). It covers Bulgaria first. The app team maintains the places and the coffees each one offers, using coffees from the [app catalog](#app-catalog); users do not add places.
+
+- Subscribers have the map; free users see what it offers and how to subscribe. It needs a connection.
+- The map shows each place as a pin, with roasters and shops told apart, and also lists the places. Opening a place shows its kind, name, city, address, and the coffees it offers.
+- The user can filter the map to the places that offer a chosen app-catalog coffee.
+- **Where to buy:** a coffee's detail view lists the places that offer it and can show them on the map. A user's coffee matches an app-catalog coffee with the same name and roaster name, ignoring letter case (Provisional). A coffee with no match shows that no places are listed for it.
+- **Add from a place:** the user can add a coffee a place offers to their own coffees. This opens the new-coffee form filled in from the app catalog, as described there; duplicates are refused as usual.
+- **Near me:** the app asks for location permission only when the user chooses Near me. With permission, the map centres on the user and the list is sorted by distance. Without it, the map shows the whole country and stays usable.
+- Which coffees a place offers is as reported by the app team and can change; the place view says so.
+
 ## Open product decisions
 
 - **PD-01 Field details:** confirm the provisional field lists, units, and validation above.
@@ -117,3 +146,5 @@ Subscribers share two kinds of post: a *brew* (a brew report with its result) an
 - **PD-08 Sign-in methods:** for example Sign in with Apple, Google, email.
 - **PD-09 Lapsed subscriber's posts:** whether they stay visible to the community or are hidden until the user subscribes again.
 - **PD-10 Moderation:** who reviews reported posts, and what happens to a reported post and its author.
+- **PD-11 App catalog contents:** which coffees and gear the app catalog starts with, and how users can request missing items.
+- **PD-12 Map coverage and place details:** which countries follow Bulgaria, and whether places get opening hours, contact details, or directions.

@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Coffee Brewers is a React Native mobile app for logging coffees, brewing methods, grinders, and brew results, with a subscription community for sharing recipes and brews. Produce small, maintainable, testable, and reviewable changes. The repository is the source of truth; the developer remains responsible for final code and merge.
+Coffee Brewers is a React Native mobile app for logging coffees, brewing methods, grinders, and brew results, with subscriber features: a community for sharing recipes and brews, an app catalog of coffees and gear, and a map of roasters and shops. Produce small, maintainable, testable, and reviewable changes. The repository is the source of truth; the developer remains responsible for final code and merge.
 
 ## Documentation responsibilities
 

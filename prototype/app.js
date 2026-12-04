@@ -1,6 +1,6 @@
 /* Coffee Brewers — requirements prototype. Plain JS, no build step, no network calls.
    Mirrors docs/PRODUCT_REQUIREMENTS.md: catalog items (Managing catalog items, Catalog fields),
-   brew reports (Brew reports), Validation, Plans and accounts, and Community.
+   brew reports (Brew reports), Validation, Plans and accounts, Community, App catalog, and Map of roasters and shops.
    All data lives in memory; reload resets it. The community server, sign-in and store purchase are simulated. */
 
 // ------------------------------------------------------------- helpers ---
@@ -90,6 +90,7 @@ function reset() {
     device: 'phone', orient: 'portrait', screen: 'brews', type: null, id: null, bid: null, stack: [],
     sheet: null, showArch: false, draft: {}, errs: {}, jumped: null,
     pid: null, filter: 'all', react: {}, blocked: [], failNext: false, paying: false, payErr: false, after: null, shareBid: null, shareNotes: false,
+    plid: null, mapSel: null, mapCoffee: '', near: false, loc: 'ask',
   });
 }
 const item = (type = S.type, id = S.id) => S.items[type]?.find(x => x.id === id);
@@ -153,11 +154,103 @@ const ICON = {
   brews: '<path d="M4 9h12v4.5A5.5 5.5 0 0 1 10.5 19h-1A5.5 5.5 0 0 1 4 13.5z"/><path d="M16 10.5h1.2a2.6 2.6 0 0 1 0 5.2H15.6"/><path d="M8 3.5c-.9 1 .9 1.8 0 3M12 3.5c-.9 1 .9 1.8 0 3"/>',
   coffees: '<ellipse cx="12" cy="12" rx="6.5" ry="8.5" transform="rotate(35 12 12)"/><path d="M15.6 5.4c-3.6 1.6-.4 5.4-3.6 6.6s-.6 5.6-3.6 6.6"/>',
   gear: '<path d="M5 6h14l-5.5 8h-3z"/><path d="M8.5 19h7"/><path d="M12 14v5"/>',
+  map: '<path d="M12 21s-6.5-6-6.5-10.5a6.5 6.5 0 0 1 13 0C18.5 15 12 21 12 21z"/><circle cx="12" cy="10.5" r="2.3"/>',
   community: '<circle cx="8.5" cy="9" r="3"/><circle cx="16" cy="10" r="2.4"/><path d="M3.5 19c.6-3 2.6-4.6 5-4.6s4.4 1.6 5 4.6M14 15.2c.6-.5 1.3-.8 2-.8 2 0 3.5 1.4 4 4.1"/>',
 };
 const byNewest = list => [...list].sort((a, b) => b.at.localeCompare(a.at));
 const visible = type => S.items[type].filter(i => S.showArch || !i.archived);
 const empty = (h, p) => `<div class="empty"><h3>${h}</h3><p class="muted">${p}</p></div>`;
+
+// ------------------------------------------------------ app catalog (spec: App catalog) ---
+// Maintained by the app team, read-only for users. Entries are illustrative; refs are by name.
+const CATALOG = {
+  roaster: [{ name: 'Small Batch Co.', location: 'Berlin' }, { name: 'Dock Street Roasters', location: 'London' }, { name: 'Northbound Roasters', location: 'Sofia' }],
+  coffee: [
+    { name: 'Kenya Nyeri AA', roaster: 'Small Batch Co.', origin: 'Kenya', process: 'Washed', roastLevel: 'Light' },
+    { name: 'Ethiopia Guji Hambela', roaster: 'Northbound Roasters', origin: 'Ethiopia', process: 'Natural', roastLevel: 'Light' },
+    { name: 'House Espresso Blend', roaster: 'Northbound Roasters', origin: 'Brazil, Ethiopia', process: 'Mixed', roastLevel: 'Medium-dark' },
+    { name: 'Guatemala Huehuetenango', roaster: 'Northbound Roasters', origin: 'Guatemala', process: 'Washed', roastLevel: 'Medium' },
+    { name: 'Brazil Mogiana', roaster: 'Dock Street Roasters', origin: 'Brazil', process: 'Natural', roastLevel: 'Medium-dark' },
+    { name: 'Colombia Huila', roaster: 'Hill & Kiln', origin: 'Colombia', process: 'Washed', roastLevel: 'Medium' },
+  ],
+  method: [{ name: 'Espresso' }, { name: 'Pour-over' }, { name: 'Immersion' }, { name: 'Cold brew' }, { name: 'Moka pot' }],
+  brewer: [
+    { name: 'Dual-boiler espresso machine', kind: 'machine', method: 'Espresso' },
+    { name: 'Flat-bottom dripper 185', kind: 'manual', method: 'Pour-over' },
+    { name: 'Glass pour-over carafe, 6 cups', kind: 'manual', method: 'Pour-over' },
+    { name: 'Immersion dripper with valve', kind: 'manual', method: 'Immersion' },
+    { name: 'Stovetop moka pot, 3 cups', kind: 'manual', method: 'Moka pot' },
+  ],
+  basket: [{ name: '20 g precision basket', dose: 20 }, { name: '15 g precision basket', dose: 15 }, { name: 'Stock single basket', dose: 8 }],
+  grinder: [{ name: 'Conical-burr hand grinder' }, { name: '64 mm flat-burr grinder' }, { name: 'Electric conical grinder' }],
+};
+const byName = (type, n) => active(type).find(i => i.name.toLowerCase() === String(n).toLowerCase());
+const catSub = (type, e) => type === 'coffee' ? [e.roaster, e.origin, e.process].join(' · ') : type === 'brewer' ? [KINDS.find(k => k[0] === e.kind)[1], e.method].join(' · ')
+  : type === 'basket' ? `${e.dose} g` : type === 'roaster' ? e.location : '';
+const catList = () => {
+  const q = (S.catQ || '').trim().toLowerCase();
+  const list = CATALOG[S.type].map((e, n) => [e, n]).filter(([e]) => !q || [e.name, catSub(S.type, e)].join(' ').toLowerCase().includes(q));
+  return list.length ? list.map(([e, n]) => {
+    const have = active(S.type).some(i => i.name.toLowerCase() === e.name.toLowerCase() && (S.type !== 'coffee' || nameOf('roaster', i.roaster).toLowerCase() === e.roaster.toLowerCase()));
+    return `<button class="row-link" data-a="pickCatalog" data-i="${n}"><span>${esc(e.name)}${catSub(S.type, e) ? `<span class="muted small block">${esc(catSub(S.type, e))}</span>` : ''}</span>${have ? '<span class="tag">In your list</span>' : '<span class="chev" aria-hidden="true">›</span>'}</button>`;
+  }).join('') : `<p class="muted">No ${T[S.type].many.toLowerCase()} match “${esc(S.catQ)}”. Enter it by hand instead.</p>`;
+};
+// spec: App catalog — an entry becomes a filled-in draft of the user's own item.
+function catalogDraft(type, e) {
+  const d = { name: e.name, _from: e.name, notes: '' };
+  for (const fd of T[type].fields) if (fd.type !== 'ref' && e[fd.k] !== undefined) d[fd.k] = e[fd.k];
+  if (type === 'coffee') { const r = byName('roaster', e.roaster); d.roaster = r ? r.id : '__new'; d._newRoaster = r ? '' : e.roaster; d._newRoasterLoc = CATALOG.roaster.find(x => x.name === e.roaster)?.location; }
+  if (type === 'brewer') d.method = byName('method', e.method)?.id || '';
+  if (type === 'basket') d.machine = S.draft.machine || '';
+  return d;
+}
+// The add form's catalog entry point: search for subscribers, a pointer to the subscription for everyone else.
+const catalogBox = () => sub()
+  ? `<button type="button" class="cat-btn" data-a="openCatalog"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/></svg><span><b>Search the catalog</b><small>Pick a ${esc(T[S.type].one)} instead of typing it</small></span></button>
+    ${S.draft._from ? `<p class="note">Filled in from the catalog: “${esc(S.draft._from)}”. It becomes your own copy; change anything before saving.</p>` : ''}`
+  : `<div class="cat-btn locked"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/></svg><span><b>Skip the typing</b><small>Subscribers pick coffees and gear from the catalog.</small></span><button type="button" class="link" data-a="subscribe">Subscribe</button></div>`;
+
+// ----------------------------------------- map (spec: Map of roasters and shops) ---
+// Places are maintained by the app team; names, addresses and stock are illustrative. Coffees are app-catalog keys (name|roaster).
+const ck = e => `${e.name}|${e.roaster}`.toLowerCase();
+const PLACES = [
+  { id: 'pl1', kind: 'roaster', name: 'Northbound Roasters', city: 'Sofia', address: '12 Example St, Lozenets', lon: 23.33, lat: 42.67, coffees: ['ethiopia guji hambela|northbound roasters', 'house espresso blend|northbound roasters', 'guatemala huehuetenango|northbound roasters'] },
+  { id: 'pl2', kind: 'shop', name: 'Third Wave Corner', city: 'Sofia', address: '4 Sample Blvd, Center', lon: 23.50, lat: 42.74, coffees: ['kenya nyeri aa|small batch co.', 'ethiopia guji hambela|northbound roasters', 'brazil mogiana|dock street roasters'] },
+  { id: 'pl3', kind: 'roaster', name: 'Hill & Kiln', city: 'Plovdiv', address: '8 Demo St, Kapana', lon: 24.75, lat: 42.15, coffees: ['colombia huila|hill & kiln'] },
+  { id: 'pl4', kind: 'shop', name: 'Old Town Beans', city: 'Plovdiv', address: '21 Example St, Old Town', lon: 24.95, lat: 42.20, coffees: ['colombia huila|hill & kiln', 'house espresso blend|northbound roasters'] },
+  { id: 'pl5', kind: 'shop', name: 'Sea Breeze Coffee', city: 'Varna', address: '3 Sample Sq, Center', lon: 27.92, lat: 43.21, coffees: ['kenya nyeri aa|small batch co.', 'colombia huila|hill & kiln'] },
+  { id: 'pl6', kind: 'roaster', name: 'Harbour Roastery', city: 'Burgas', address: '15 Demo Quay', lon: 27.47, lat: 42.50, coffees: ['brazil mogiana|dock street roasters'] },
+  { id: 'pl7', kind: 'shop', name: 'Tsarevets Coffee House', city: 'Veliko Tarnovo', address: '7 Example Hill', lon: 25.63, lat: 43.08, coffees: ['ethiopia guji hambela|northbound roasters'] },
+  { id: 'pl8', kind: 'shop', name: 'Danube Coffee Lab', city: 'Ruse', address: '2 Sample Embankment', lon: 25.96, lat: 43.85, coffees: ['guatemala huehuetenango|northbound roasters', 'kenya nyeri aa|small batch co.'] },
+];
+// Simplified outline of Bulgaria (lon, lat) projected to a 482 × 330 box. Not for navigation.
+const BG = [[22.68,44.21],[23.0,43.85],[23.6,43.8],[24.1,43.7],[24.6,43.7],[25.0,43.7],[25.4,43.62],[25.9,43.85],[26.1,43.98],[26.6,44.05],[27.0,44.13],[27.4,44.02],[27.7,43.95],[28.0,43.85],[28.58,43.75],[28.6,43.55],[28.45,43.4],[28.1,43.38],[27.95,43.2],[27.9,42.9],[27.75,42.7],[27.5,42.5],[27.7,42.35],[27.95,42.0],[28.02,41.98],[27.6,41.95],[27.2,42.05],[26.6,41.97],[26.35,41.75],[26.1,41.72],[25.6,41.32],[25.2,41.25],[24.8,41.4],[24.3,41.55],[23.6,41.4],[22.95,41.34],[22.95,41.6],[22.85,42.0],[22.37,42.3],[22.45,42.55],[22.65,42.85],[22.95,43.1],[22.75,43.3],[22.5,43.55],[22.36,43.85],[22.5,44.05]];
+const proj = (lon, lat) => [(lon - 22.2) * 73, (44.4 - lat) * 100];
+const ME_AT = [23.32, 42.69]; // simulated location for Near me (Sofia)
+const km = (a, b) => { const R = 6371, r = x => x * Math.PI / 180, dLa = r(b[1] - a[1]), dLo = r(b[0] - a[0]); return 2 * R * Math.asin(Math.sqrt(Math.sin(dLa / 2) ** 2 + Math.cos(r(a[1])) * Math.cos(r(b[1])) * Math.sin(dLo / 2) ** 2)); };
+const place = (id = S.plid) => PLACES.find(x => x.id === id);
+const catCoffee = key => CATALOG.coffee.find(e => ck(e) === key);
+// spec: Map — a user's coffee matches a catalog coffee with the same name and roaster name, ignoring case.
+const coffeeKey = c => c ? `${c.name}|${nameOf('roaster', c.roaster)}`.toLowerCase() : '';
+const sellers = key => PLACES.filter(x => x.coffees.includes(key));
+const mapPlaces = () => {
+  const list = S.mapCoffee ? sellers(S.mapCoffee) : PLACES;
+  return S.near ? [...list].sort((a, b) => km(ME_AT, [a.lon, a.lat]) - km(ME_AT, [b.lon, b.lat])) : list;
+};
+const PIN = { roaster: '<ellipse cx="12" cy="12" rx="4.6" ry="6.4" transform="rotate(30 12 12)"/><path d="M14 6.6c-2.2 1.4-.2 3.6-2 5.4s-.4 4.2-2 5.4"/>', shop: '<path d="M6 9h10v4a5 5 0 0 1-5 5h0a5 5 0 0 1-5-5z"/><path d="M16 10.5h1.2a2.2 2.2 0 0 1 0 4.4H16"/>' };
+const placeSub = x => `${x.kind === 'roaster' ? 'Roaster' : 'Shop'} · ${x.city}${S.near ? ` · ${km(ME_AT, [x.lon, x.lat]).toFixed(x.city === 'Sofia' ? 1 : 0)} km` : ''}`;
+function mapView() {
+  const [ux, uy] = proj(...ME_AT), vb = S.near ? [ux - 110, uy - 75, 220, 150] : [0, 0, 482, 330];
+  const pins = mapPlaces().map(x => { const [px, py] = proj(x.lon, x.lat); return [x, (px - vb[0]) / vb[2] * 100, (py - vb[1]) / vb[3] * 100]; }).filter(([, l, t]) => l >= 0 && l <= 100 && t >= 0 && t <= 100);
+  const cities = [['Sofia', 23.32, 42.70], ['Plovdiv', 24.75, 42.15], ['Varna', 27.92, 43.21], ['Burgas', 27.47, 42.51], ['Veliko Tarnovo', 25.63, 43.08], ['Ruse', 25.96, 43.85]];
+  return `<div class="map ${S.near ? 'near' : ''}">
+    <svg viewBox="${vb.join(' ')}" aria-hidden="true"><path class="land" d="M${BG.map(c => proj(...c).map(n => n.toFixed(1)).join(' ')).join('L')}Z"/>
+      ${cities.map(([n, lo, la]) => { const [x, y] = proj(lo, la); return `<text x="${x + 7}" y="${y + 14}" class="city" font-size="${S.near ? 5.5 : 11}">${n}</text>`; }).join('')}
+      ${S.near ? `<circle cx="${ux}" cy="${uy}" r="3.4" class="me"/><circle cx="${ux}" cy="${uy}" r="9" class="me-halo"/>` : ''}</svg>
+    ${pins.map(([x, l, t]) => `<button class="pin ${x.kind} ${S.mapSel === x.id ? 'sel' : ''}" style="left:${l.toFixed(2)}%;top:${t.toFixed(2)}%" data-a="selPlace" data-id="${x.id}" aria-label="${esc(x.name)}, ${x.kind}, ${esc(x.city)}" aria-pressed="${S.mapSel === x.id}"><svg viewBox="0 0 24 24" aria-hidden="true">${PIN[x.kind]}</svg></button>`).join('')}
+    <p class="map-note">${S.near ? 'Near you (simulated location: Sofia)' : 'Bulgaria'}</p>
+  </div>`;
+}
 
 // ------------------------------------------- community (spec: Plans and accounts, Community) ---
 const ME = { id: 'me', name: 'Home Barista' }; // illustrative display name
@@ -205,7 +298,54 @@ const snapshot = (b, notes) => {
     dose: b.dose, yield: b.yield, yLabel: yLabel(b), temp: b.temp, time: b.time, rating: b.rating, ...Object.fromEntries(TASTE.map(([k]) => [k, b[k]])), notes: notes ? b.notes || '' : '' };
 };
 
+// spec: Map — where to buy a coffee (subscribers); a pointer to the subscription for everyone else.
+const whereToBuy = c => {
+  if (!sub()) return `<div class="cat-btn locked"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6-5.6-6-10a6 6 0 0 1 12 0c0 4.4-6 10-6 10z"/><circle cx="12" cy="11" r="2"/></svg><span><b>Where to buy</b><small>Subscribers see roasters and shops that offer this coffee.</small></span><button type="button" class="link" data-a="subscribe">Subscribe</button></div>`;
+  const key = coffeeKey(c), list = sellers(key);
+  return `<h2 class="day">Where to buy</h2>${list.length ? `<div class="list">${list.map(x => `<button class="row-link" data-a="openPlace" data-id="${x.id}"><span>${esc(x.name)}<span class="muted small block">${esc(placeSub(x))}</span></span><span class="chev" aria-hidden="true">›</span></button>`).join('')}</div>
+    <button class="btn ghost full" data-a="showOnMap" data-key="${esc(key)}">Show on the map</button>` : '<p class="muted">This coffee isn’t in the app catalog, so no places are listed for it.</p>'}`;
+};
+
 const SCREENS = {
+  map: () => {
+    if (!sub()) return `<header class="page-h"><h1>Map</h1></header>
+      <section class="hero lock">
+        <p class="hero-k">Subscription</p>
+        <h2 class="hero-t">Find where to buy your coffee</h2>
+        <ul class="perks"><li>Roasters and coffee shops across Bulgaria</li><li>See which coffees each place offers</li><li>Filter by coffee, or find places near you</li></ul>
+        <button class="btn crema full" data-a="subscribe">Subscribe</button>
+        ${S.acct === 'none' ? '<button class="btn ghost on-dark full" data-a="signIn">Already subscribed? Sign in</button>' : ''}
+      </section>`;
+    const list = mapPlaces(), sel = place(S.mapSel);
+    return `<header class="page-h"><h1>Map</h1><p class="muted">Roasters and shops that offer the coffees</p></header>
+      <form data-form="mapFilter" class="map-tools" novalidate>
+        <label class="field"><span class="sr">Coffee</span><select name="coffee"><option value="">All coffees</option>${CATALOG.coffee.map(e => `<option value="${esc(ck(e))}" ${S.mapCoffee === ck(e) ? 'selected' : ''}>${esc(e.name)} · ${esc(e.roaster)}</option>`).join('')}</select></label>
+        <button type="button" class="btn ${S.near ? '' : 'ghost'} near-btn" data-a="nearMe" aria-pressed="${!!S.near}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 17-7-4-7 4z"/></svg>${S.near ? 'Whole country' : 'Near me'}</button>
+      </form>
+      ${mapView()}
+      <p class="legend"><span><i class="lg roaster"></i>Roaster</span><span><i class="lg shop"></i>Shop</span></p>
+      ${sel ? `<button class="place-card" data-a="openPlace" data-id="${sel.id}"><span><b>${esc(sel.name)}</b><span class="muted small block">${esc(placeSub(sel))} · ${plural(sel.coffees.length, 'coffee')}</span></span><span class="chev" aria-hidden="true">›</span></button>` : ''}
+      <h2 class="day">${S.near ? 'Nearest first' : 'All places'} <span class="muted">· ${plural(list.length, 'place')}${S.mapCoffee ? ` offering ${esc(catCoffee(S.mapCoffee)?.name)}` : ''}</span></h2>
+      <div class="list">${list.length ? list.map(x => `<button class="row-link" data-a="openPlace" data-id="${x.id}"><span>${esc(x.name)}<span class="muted small block">${esc(placeSub(x))}</span></span><span class="muted small">${plural(x.coffees.length, 'coffee')} ›</span></button>`).join('') : '<p class="muted">No place offers this coffee yet.</p>'}</div>`;
+  },
+
+  place: () => {
+    const x = place(); if (!x) return SCREENS.map();
+    return `${bar('', true)}
+      <section class="hero">
+        <p class="hero-k">${x.kind === 'roaster' ? 'Roaster' : 'Coffee shop'} · ${esc(x.city)}</p>
+        <h1 class="hero-t">${esc(x.name)}</h1>
+        <p class="hero-m">${esc(x.address)}, ${esc(x.city)}${S.near ? ` · ${km(ME_AT, [x.lon, x.lat]).toFixed(1)} km away` : ''}</p>
+      </section>
+      <h2 class="day">Coffees offered</h2>
+      <div class="list">${x.coffees.map(key => {
+        const e = catCoffee(key); if (!e) return '';
+        const have = active('coffee').some(c => coffeeKey(c) === key);
+        return `<div class="offer"><span><b>${esc(e.name)}</b><span class="muted small block">${esc([e.roaster, e.origin, e.process].join(' · '))}</span></span>${have ? '<span class="tag">In your coffees</span>' : `<button class="btn ghost small-btn" data-a="addOffered" data-key="${esc(key)}">Add</button>`}</div>`;
+      }).join('')}</div>
+      <p class="note">Offered coffees are reported by the Coffee Brewers team and can change. Sample data.</p>`;
+  },
+
   community: () => {
     if (!sub()) return `<header class="page-h with-av"><h1>Community</h1>${avatar()}</header>
       <section class="hero lock">
@@ -323,6 +463,7 @@ const SCREENS = {
       ${c.archived ? `<p class="note">Archived: hidden when picking a coffee for a new brew. <button class="link" data-a="unarchive" data-v="coffee" data-id="${c.id}">Unarchive</button></p>` : ''}
       ${c.notes ? `<p class="words">${esc(c.notes)}</p>` : ''}
       ${c.archived ? '' : `<button class="btn full" data-a="newBrew" data-coffee="${c.id}">New brew report</button>`}
+      ${whereToBuy(c)}
       <h2 class="day">Brew reports <span class="muted">· newest first</span></h2>
       ${brews.length ? brews.map(b => brewCard(b, false)).join('') : '<p class="muted">No brew reports for this coffee yet.</p>'}`;
   },
@@ -355,6 +496,7 @@ const SCREENS = {
     return `${bar('', true)}
       <form data-form="item" novalidate>
         <h1 class="fs-k">${i ? 'Edit' : 'New'} ${esc(t.one)}</h1>
+        ${i ? '' : catalogBox()}
         <label class="name-field"><span class="sr">Name, required</span><textarea name="name" class="name-in" rows="1" placeholder="${PH[S.type]}" autocomplete="off" ${inv('name')}>${esc(d.name ?? '')}</textarea></label>
         ${err('name')}${t.fields[0].hint ? `<p class="muted small">${t.fields[0].hint}</p>` : ''}
         ${S.type === 'coffee' ? bagPreview(d) : ''}
@@ -441,7 +583,8 @@ function field(fd, val) {
   else if (fd.type === 'ref' || fd.type === 'choice') {
     const list = fd.type === 'choice' ? fd.options.map(([v, l]) => ({ id: v, name: l }))
       : S.items[fd.ref].filter(i => (!i.archived && (!fd.where || fd.where(i))) || i.id === val);
-    input = `<select id="${id}" name="${fd.k}" ${inv(fd.k)}><option value="">${fd.req ? 'Choose…' : 'None'}</option>${list.map(i => `<option value="${i.id}" ${i.id === val ? 'selected' : ''}>${esc(i.name)}${i.archived ? ' (archived)' : ''}</option>`).join('')}</select>`;
+    const pending = fd.k === 'roaster' && S.draft._newRoaster ? `<option value="__new" ${val === '__new' ? 'selected' : ''}>${esc(S.draft._newRoaster)} (new, from the catalog)</option>` : '';
+    input = `<select id="${id}" name="${fd.k}" ${inv(fd.k)}><option value="">${fd.req ? 'Choose…' : 'None'}</option>${list.map(i => `<option value="${i.id}" ${i.id === val ? 'selected' : ''}>${esc(i.name)}${i.archived ? ' (archived)' : ''}</option>`).join('')}${pending}</select>`;
   } else if (fd.type === 'num') input = `<span class="unit"><input id="${id}" name="${fd.k}" inputmode="decimal" value="${esc(val ?? '')}" ${inv(fd.k)}><em>${fd.unit}</em></span>`;
   else input = `<input id="${id}" name="${fd.k}" type="${fd.type === 'date' ? 'date' : 'text'}" value="${esc(val ?? '')}" ${inv(fd.k)}>`;
   // Roast level stays free text (spec); quick picks fill it.
@@ -464,7 +607,7 @@ const brewPreview = d => {
     <span class="ft-foot"><span class="mono">${esc(recipeLine(d) || '— g → — g')}${t > 0 ? ' · ' + fmtDur(t) : ''}</span>${beans(+d.rating || 0)}</span></div>`;
 };
 const bagPreview = d => `<div id="preview" class="bag pv-bag r${roastIdx(d.roastLevel)}" aria-hidden="true">
-    <span class="bag-r">${esc(nameOf('roaster', d.roaster) || 'Roaster')}</span>
+    <span class="bag-r">${esc(nameOf('roaster', d.roaster) || (d.roaster === '__new' ? d._newRoaster : '') || 'Roaster')}</span>
     <span class="bag-n">${esc(d.name || 'Coffee name')}</span>
     <span class="bag-m">${esc([d.origin, d.process].filter(Boolean).join(' · ') || 'Origin · process')}</span>
     <span class="bag-f">${roastScale(d.roastLevel) || '<span class="small">Roast level</span>'}<span class="mono small">${d.roastDate ? 'Roasted ' + esc(d.roastDate) : ''}</span></span></div>`;
@@ -473,8 +616,8 @@ function refreshPreview() {
   const html = S.screen === 'brewForm' ? brewPreview(S.draft) : S.type === 'coffee' ? bagPreview(S.draft) : '';
   if (html) p.outerHTML = html;
 }
-const TABS = [['brews', 'Brews'], ['coffees', 'Coffees'], ['gear', 'Gear'], ['community', 'Community']];
-const TAB_OF = { brews: 'brews', brew: 'brews', brewForm: 'brews', coffees: 'coffees', coffee: 'coffees', gear: 'gear', list: 'gear', form: null, community: 'community', post: 'community', account: 'community', recipeForm: 'community' };
+const TABS = [['brews', 'Brews'], ['coffees', 'Coffees'], ['gear', 'Gear'], ['map', 'Map'], ['community', 'Community']];
+const TAB_OF = { brews: 'brews', brew: 'brews', brewForm: 'brews', coffees: 'coffees', coffee: 'coffees', gear: 'gear', list: 'gear', form: null, community: 'community', post: 'community', account: 'community', recipeForm: 'community', map: 'map', place: 'map' };
 const NO_TABS = ['form', 'brewForm', 'recipeForm'];
 
 // ------------------------------------------------------------ sheets ---
@@ -491,6 +634,15 @@ const SHEETS = {
         <p class="muted">No brew report uses it. This can’t be undone.</p>
         <div class="row end"><button class="btn ghost" data-a="closeSheet">Cancel</button><button class="btn danger" data-a="confirmDelete">Delete</button></div>`;
   },
+  locPerm: () => `<p class="muted small">System prompt (simulated)</p>
+    <h2 id="sh-t" tabindex="-1">Allow “Coffee Brewers” to use your location?</h2>
+    <p class="muted">Used to show roasters and shops near you. The prototype places you in Sofia.</p>
+    <div class="stack"><button class="btn full" data-a="locAllow">${S.platform === 'android' ? 'While using the app' : 'Allow While Using App'}</button><button class="btn ghost full" data-a="locDeny">${S.platform === 'android' ? 'Don’t allow' : 'Don’t Allow'}</button></div>`,
+  catalog: () => `<h2 id="sh-t" tabindex="-1">Catalog · ${esc(T[S.type].many)}</h2>
+    <form data-form="catalog" class="cat-search" role="search" novalidate><label class="field"><span class="sr">Search the catalog</span><input name="q" value="${esc(S.catQ || '')}" placeholder="Search ${esc(T[S.type].many.toLowerCase())}" autocomplete="off"></label></form>
+    <div class="list" id="cat-list">${catList()}</div>
+    <p class="muted small">Kept up to date by the Coffee Brewers team. Entries shown are sample data.</p>
+    <div class="row end"><button class="btn ghost" data-a="closeSheet">Cancel</button></div>`,
   signIn: () => `<h2 id="sh-t" tabindex="-1">Sign in</h2>
     <p class="muted">An account is only needed for the community. Your own brews stay on this phone either way.</p>
     <div class="stack">${['Continue with Apple', 'Continue with Google', 'Continue with email'].map(l => `<button class="btn ghost full" data-a="doSignIn">${l}</button>`).join('')}</div>
@@ -541,14 +693,14 @@ const SHEETS = {
 
 // ------------------------------------------------------------ navigation ---
 // A small stack: go() pushes the current place, back() pops it; tabs start a new stack.
-const place = () => ({ screen: S.screen, type: S.type, id: S.id, bid: S.bid, pid: S.pid });
+const here = () => ({ screen: S.screen, type: S.type, id: S.id, bid: S.bid, pid: S.pid, plid: S.plid });
 function go(screen, patch = {}, push = true) {
-  if (push) S.stack.push(place());
+  if (push) S.stack.push(here());
   Object.assign(S, { screen, sheet: null, jumped: null }, patch); render();
 }
-const gone = () => (['brew', 'brewForm'].includes(S.screen) && S.bid && !brew()) || (['coffee', 'form'].includes(S.screen) && S.id && !item()) || (S.screen === 'post' && S.pid && !post());
+const gone = () => (['brew', 'brewForm'].includes(S.screen) && S.bid && !brew()) || (['coffee', 'form'].includes(S.screen) && S.id && !item()) || (S.screen === 'post' && S.pid && !post()) || (S.screen === 'place' && !place());
 function back() {
-  do { Object.assign(S, S.stack.pop() || { screen: TAB_OF[S.screen] || 'brews', type: null, id: null, bid: null, pid: null }); } while (gone());
+  do { Object.assign(S, S.stack.pop() || { screen: TAB_OF[S.screen] || 'brews', type: null, id: null, bid: null, pid: null, plid: null }); } while (gone());
   S.draft = {}; S.errs = {}; S.sheet = null; S.jumped = null; render();
 }
 const openItemForm = (type, id) => { S.draft = id ? { ...item(type, id) } : {}; S.errs = {}; go('form', { type, id: id || null }); };
@@ -558,7 +710,7 @@ const openBrewForm = (bid, coffee) => { S.draft = bid ? brewToDraft(brew(bid)) :
 // ------------------------------------------------------------ actions ---
 const A = {
   back: () => back(),
-  tab: t => { S.stack = []; S.draft = {}; S.errs = {}; go(t.dataset.v, { type: null, id: null, bid: null, pid: null }, false); },
+  tab: t => { S.stack = []; S.draft = {}; S.errs = {}; go(t.dataset.v, { type: null, id: null, bid: null, pid: null, plid: null }, false); },
   openBrew: t => go('brew', { bid: t.dataset.id }),
   openCoffee: t => go('coffee', { type: 'coffee', id: t.dataset.id }),
   openType: t => go('list', { type: t.dataset.v, id: null }),
@@ -580,6 +732,29 @@ const A = {
     i.archived = false; if (S.screen === 'form') S.draft.archived = false; render(false); toast('Unarchived.');
   },
   closeSheet: () => closeSheet(),
+  selPlace: t => { S.mapSel = S.mapSel === t.dataset.id ? null : t.dataset.id; render(false); $(`.pin[data-id="${t.dataset.id}"]`)?.focus({ preventScroll: true }); },
+  openPlace: t => sub() && go('place', { plid: t.dataset.id }),
+  // spec: Map — location permission is asked only when the user chooses Near me.
+  nearMe: () => {
+    if (!sub()) return;
+    if (S.near) { S.near = false; return render(false); }
+    if (S.loc === 'on') { S.near = true; return render(false); }
+    if (S.loc === 'off') return toast('Location is off for Coffee Brewers. Turn it on in Settings to see places near you.');
+    sheet('locPerm');
+  },
+  locAllow: () => { S.loc = 'on'; S.near = true; closeSheet(); render(false); },
+  locDeny: () => { S.loc = 'off'; S.near = false; closeSheet(); render(false); toast('No location. The map shows all of Bulgaria.'); },
+  showOnMap: t => { S.mapCoffee = t.dataset.key; S.mapSel = null; S.near = false; S.stack = []; go('map', { type: null, id: null, plid: null }, false); },
+  // spec: Map — add a place's coffee through the app catalog form.
+  addOffered: t => { const e = catCoffee(t.dataset.key); if (!sub() || !e) return; S.draft = catalogDraft('coffee', e); S.errs = {}; go('form', { type: 'coffee', id: null }); },
+  openCatalog: () => { if (!sub()) return; S.catQ = ''; sheet('catalog'); },
+  // spec: App catalog — the entry fills the form; the user saves their own copy.
+  pickCatalog: t => {
+    const e = CATALOG[S.type]?.[+t.dataset.i]; if (!sub() || !e) return;
+    const d = catalogDraft(S.type, e);
+    S.draft = d; S.errs = {}; closeSheet(); render(false); $('.name-in')?.focus({ preventScroll: true });
+    toast(S.type === 'brewer' && !d.method ? `Filled in. You have no “${e.method}” brew method, so the default method is empty.` : 'Filled in from the catalog. Check it and save.');
+  },
   // Community: every action that changes community data checks the subscription (sub()).
   signIn: () => { S.after = null; sheet('signIn'); },
   doSignIn: () => { S.acct = 'free'; S.jumped = null; toast(`Signed in as ${ME.name} (prototype).`); if (S.after === 'subscribe') { S.after = null; S.sheet = null; render(false); return sheet('subscribe'); } closeSheet(); render(false); },
@@ -627,6 +802,8 @@ const A = {
 function checkNums(pairs) { for (const [k, v] of pairs) if (!posNum(v)) S.errs[k] = 'Enter a number greater than 0.'; }
 function showErrors() { render(false); const k = Object.keys(S.errs)[0]; $(`[name="${k}"]`)?.focus(); }
 const FORMS = {
+  catalog: () => {},
+  mapFilter: () => {},
   // spec: Community — share a recipe (title* and brew method* required; Validation applies).
   recipe: fm => {
     if (!sub()) return;
@@ -655,6 +832,8 @@ const FORMS = {
     if (S.type === 'brewer' && S.id && d.kind === 'manual' && S.items.basket.some(b => b.machine === S.id)) S.errs.kind = 'Baskets belong to this espresso machine. Move or delete them first.';
     checkNums(t.fields.filter(fd => fd.type === 'num').map(fd => [fd.k, d[fd.k]]));
     if (Object.keys(S.errs).length) return showErrors();
+    // spec: App catalog — a coffee's roaster is added when the coffee is saved, if the user doesn't have it.
+    if (d.roaster === '__new') { const r = byName('roaster', d._newRoaster); d.roaster = r ? r.id : 'r' + Date.now(); if (!r) S.items.roaster.push({ id: d.roaster, archived: false, name: d._newRoaster, location: d._newRoasterLoc || '', notes: '' }); }
     const vals = Object.fromEntries(t.fields.map(fd => [fd.k, fd.type === 'num' && d[fd.k] !== '' ? +d[fd.k] : d[fd.k]]));
     if (S.id) Object.assign(item(), vals); else S.items[S.type].push({ id: S.type[0] + Date.now(), archived: false, ...vals });
     const isNew = !S.id; back(); toast(isNew ? `${t.one[0].toUpperCase() + t.one.slice(1)} added.` : 'Saved.');
@@ -687,8 +866,9 @@ function frameTop() {
 let lastKey = '';
 function render(enter = true) {
   // spec: Plans and accounts — without an active subscription the community shows no shared content.
+  if (!sub() && S.screen === 'place') Object.assign(S, { screen: 'map', stack: [], plid: null });
   if ((!sub() && ['post', 'recipeForm'].includes(S.screen)) || (S.acct === 'none' && S.screen === 'account')) Object.assign(S, { screen: 'community', stack: [], pid: null });
-  const s = SCREENS[S.screen] ? S.screen : 'brews', key = [s, S.type, S.id, S.bid, S.pid].join(':');
+  const s = SCREENS[S.screen] ? S.screen : 'brews', key = [s, S.type, S.id, S.bid, S.pid, S.plid].join(':');
   const y = $('#scroll')?.scrollTop || 0;
   const d = $('#device'); Object.assign(d.dataset, { platform: S.platform, device: S.device, orient: S.orient }); d.classList.toggle('big', S.big);
   const cur = TAB_OF[s] ?? (S.type === 'coffee' ? 'coffees' : 'gear');
@@ -726,6 +906,8 @@ const FLOW = [
   ['Coffees', [['coffees', 'Coffee list'], ['coffee', 'Coffee with its reports'], ['new-coffee', 'Add a coffee'], ['coffee-dup', 'Duplicate coffee name']]],
   ['Gear', [['gear', 'Gear overview'], ['grinders', 'Grinders'], ['roaster', 'Edit a roaster'], ['edit-brewer', 'Edit an espresso machine'], ['new-basket', 'Add a basket'], ['delete-unused', 'Delete an unused item'], ['archive-used', 'Delete a used item (archives)'], ['archive-roaster', 'Delete a roaster used by a coffee'], ['archived', 'Archived items, unarchive']]],
   ['Community', [['community-locked', 'Community, no account (free)'], ['community-signed', 'Community, signed in without subscription'], ['sign-in', 'Sign in'], ['subscribe', 'Subscribe'], ['subscribe-fail', 'Subscribe, purchase fails'], ['feed', 'Community feed'], ['post-brew', 'Shared brew'], ['post-recipe', 'Shared recipe'], ['own-post', 'Your post (delete)'], ['share-brew', 'Share a brew'], ['write-recipe', 'Write a recipe'], ['recipe-errors', 'Recipe with errors'], ['report', 'Report a post'], ['account', 'Account'], ['delete-account', 'Delete account']]],
+  ['Map', [['map-locked', 'Map, free'], ['map', 'Map of Bulgaria'], ['map-filter', 'Map filtered by a coffee'], ['map-near', 'Near me (asks for location)'], ['place', 'A shop and its coffees'], ['coffee-where', 'Coffee: where to buy'], ['coffee-nowhere', 'Coffee not in the catalog']]],
+  ['App catalog', [['catalog-coffee', 'Pick a coffee from the catalog'], ['catalog-brewer', 'Pick a brewer from the catalog'], ['catalog-free', 'Add a coffee, free (no catalog)']]],
   ['Display', [['android', 'Android'], ['bigtext', 'Large text']]],
 ];
 const on = s => S.screen === s && !S.sheet;
@@ -775,19 +957,34 @@ const REQS = [
   { sec: 'Validation', id: 'V2', text: 'Names are unique per type among non-archived items (any case); coffees per roaster', prov: true, shows: () => !!S.errs.name?.includes('already have'), go: 'coffee-dup' },
   { sec: 'Validation', id: 'V3', text: 'Missing required fields are shown; entered values are kept', prov: true, shows: () => on('brewForm') && (S.errs.coffee || S.errs.method || S.errs.at), go: 'brew-errors' },
   { sec: 'Managing catalog items', id: 'M8', text: 'Unarchiving is refused while an active item has the same name', prov: true, shows: () => false, go: 'archived', how: 'Add a grinder named “Blade grinder”, then unarchive the archived one: it is refused.' },
+  { sec: 'App catalog', id: 'G1', text: 'Subscribers search the app catalog when adding a coffee or gear item; the picked entry fills in the form', shows: () => S.sheet === 'catalog' || (on('form') && !!S.draft._from), go: 'catalog-coffee', how: 'Type “kenya” and pick Kenya Nyeri AA: the form fills in.' },
+  { sec: 'App catalog', id: 'G2', text: 'The saved item is the user’s own copy on the device, editable like any other', shows: () => on('form') && !!S.draft._from, go: 'catalog-coffee', how: 'Pick an entry, change the roast level, and add it: it appears in Coffees and opens for editing.' },
+  { sec: 'App catalog', id: 'G3', text: 'A picked coffee fills in its roaster; a missing roaster is added on save', shows: () => formOf('coffee') && !!S.draft._newRoaster, go: 'catalog-coffee', how: 'Pick Kenya Nyeri AA: Roaster shows “Small Batch Co. (new)”; after saving it is in Gear › Roasters.' },
+  { sec: 'App catalog', id: 'G4', text: 'A picked brewer fills in its default method when the user has one of that name; a basket still needs the user’s machine', shows: () => formOf('brewer') || formOf('basket'), go: 'catalog-brewer', how: 'Pick “Stovetop moka pot”: there is no Moka pot method, so the default method stays empty.' },
+  { sec: 'App catalog', id: 'G5', text: 'Picking an item the user already has is refused as a duplicate', shows: () => on('form') && !!S.draft._from && !!S.errs.name, go: 'catalog-coffee', how: 'Pick Colombia Huila (“In your list”) and add it: a duplicate-name error appears.' },
+  { sec: 'App catalog', id: 'G6', text: 'Free users enter everything by hand; the add form says the catalog comes with a subscription', shows: () => on('form') && !S.id && !sub(), go: 'catalog-free' },
+  { sec: 'Map of roasters and shops', id: 'R1', text: 'Subscribers have a map of roasters and shops in Bulgaria; free users see what it offers and how to subscribe', shows: () => on('map'), go: 'map' },
+  { sec: 'Map of roasters and shops', id: 'R2', text: 'Pins tell roasters and shops apart; places are also listed; a place shows kind, name, city, address and coffees offered', prov: true, shows: () => (on('map') && sub()) || on('place'), go: 'place', how: 'On the map, tap a pin: a card opens; tap it for the place.' },
+  { sec: 'Map of roasters and shops', id: 'R3', text: 'Filter the map to places that offer a chosen app-catalog coffee', shows: () => on('map') && sub() && !!S.mapCoffee, go: 'map-filter', how: 'Choose another coffee in the filter: pins and list follow.' },
+  { sec: 'Map of roasters and shops', id: 'R4', text: 'A coffee shows where to buy it, matched to the app catalog by name and roaster; unmatched coffees say so', prov: true, shows: () => on('coffee') && sub(), go: 'coffee-where', how: 'Press Show on the map: the map opens filtered to this coffee.' },
+  { sec: 'Map of roasters and shops', id: 'R5', text: 'Add a coffee a place offers to my coffees, through the app catalog form', shows: () => on('place') || (formOf('coffee') && !!S.draft._from), go: 'place', how: 'Press Add next to Kenya Nyeri AA: the new-coffee form opens filled in.' },
+  { sec: 'Map of roasters and shops', id: 'R6', text: 'Near me asks for location only when chosen; with it, the map centres on you and sorts by distance; without it, the whole country stays usable', shows: () => S.sheet === 'locPerm' || (on('map') && S.near), go: 'map-near', how: 'Allow: the map zooms to Sofia and the list sorts by distance. Reset and choose Don’t allow to see the fallback.' },
+  { sec: 'Map of roasters and shops', id: 'R7', text: 'The place view says offered coffees can change', prov: true, shows: () => on('place'), go: 'place' },
   { sec: 'Open product decisions', id: 'PD-05', text: 'Data export and backup', status: 'open', go: null },
   { sec: 'Open product decisions', id: 'PD-06', text: 'Further features (statistics, brew again, photos, comments, TDS)', status: 'open', go: null },
   { sec: 'Open product decisions', id: 'PD-07', text: 'Subscription price and trial (price shown is illustrative)', status: 'open', go: null },
   { sec: 'Open product decisions', id: 'PD-08', text: 'Sign-in methods (buttons shown are placeholders)', status: 'open', go: null },
   { sec: 'Open product decisions', id: 'PD-09', text: 'What happens to a lapsed subscriber’s posts', status: 'open', go: null },
   { sec: 'Open product decisions', id: 'PD-10', text: 'Moderation of reported posts', status: 'open', go: null },
+  { sec: 'Open product decisions', id: 'PD-12', text: 'Map coverage after Bulgaria; opening hours, contacts, directions', status: 'open', go: null },
+  { sec: 'Open product decisions', id: 'PD-11', text: 'App catalog contents and requests for missing items', status: 'open', go: null },
 ];
 // Jumps keep the reviewer's data; ensure() re-adds a sample item only if it was deleted.
 function ensure(type, id) {
   if (type === 'brew') { if (!brew(id)) S.brews.push(seed().brews.find(b => b.id === id)); return; }
   if (!item(type, id)) S.items[type].push(seed().items[type].find(i => i.id === id));
 }
-const at = (stack, screen, patch = {}) => { S.stack = stack.map(s => typeof s === 'string' ? { screen: s } : s); Object.assign(S, { type: null, id: null, bid: null, pid: null, screen }, patch); };
+const at = (stack, screen, patch = {}) => { S.stack = stack.map(s => typeof s === 'string' ? { screen: s } : s); Object.assign(S, { type: null, id: null, bid: null, pid: null, plid: null, screen }, patch); };
 const ensurePost = id => { if (!post(id)) S.posts.push(seed().posts.find(p => p.id === id)); };
 const itemForm = (stack, type, id) => { if (id) ensure(type, id); at(stack, 'form', { type, id: id || null }); S.draft = id ? { ...item(type, id) } : {}; };
 const brewDraft = bid => { ensure('brew', bid); S.draft = brewToDraft(brew(bid)); };
@@ -817,6 +1014,16 @@ const JUMPS = { // never deletes, archives or saves on the reviewer's behalf
   'archive-used': () => { itemForm(['gear', { screen: 'list', type: 'grinder' }], 'grinder', 'g1'); if (!item().archived) S.sheet = 'delete'; },
   archived: () => { S.showArch = true; at(['gear'], 'list', { type: 'grinder' }); },
   'free-brews': () => { S.acct = 'none'; at([], 'brews'); },
+  'map-locked': () => { S.acct = 'none'; at([], 'map'); },
+  map: () => { S.acct = 'sub'; S.mapCoffee = ''; S.mapSel = null; S.near = false; at([], 'map'); },
+  'map-filter': () => { S.acct = 'sub'; S.mapCoffee = 'kenya nyeri aa|small batch co.'; S.mapSel = null; S.near = false; at([], 'map'); },
+  'map-near': () => { S.acct = 'sub'; S.mapCoffee = ''; S.mapSel = null; S.near = false; S.loc = 'ask'; at([], 'map'); S.sheet = 'locPerm'; },
+  place: () => { S.acct = 'sub'; at(['map'], 'place', { plid: 'pl2' }); },
+  'coffee-where': () => { S.acct = 'sub'; ensure('coffee', 'c1'); ensure('roaster', 'r1'); at(['coffees'], 'coffee', { type: 'coffee', id: 'c1' }); },
+  'coffee-nowhere': () => { S.acct = 'sub'; ensure('coffee', 'c4'); at(['coffees'], 'coffee', { type: 'coffee', id: 'c4' }); },
+  'catalog-coffee': () => { S.acct = 'sub'; itemForm(['coffees'], 'coffee'); S.catQ = ''; S.sheet = 'catalog'; },
+  'catalog-brewer': () => { S.acct = 'sub'; itemForm(['gear', { screen: 'list', type: 'brewer' }], 'brewer'); S.catQ = ''; S.sheet = 'catalog'; },
+  'catalog-free': () => { S.acct = 'none'; itemForm(['coffees'], 'coffee'); },
   'community-locked': () => { S.acct = 'none'; at([], 'community'); },
   'community-signed': () => { S.acct = 'free'; at([], 'community'); },
   'sign-in': () => { S.acct = 'none'; at([], 'community'); S.sheet = 'signIn'; },
@@ -888,6 +1095,8 @@ document.addEventListener('submit', e => {
 // Keep typed values in state, so a redraw (a preview control) never loses them.
 document.addEventListener('input', e => {
   const fm = e.target.closest('form[data-form]'); if (!fm || !e.target.name) return;
+  if (fm.dataset.form === 'mapFilter') { S.mapCoffee = e.target.value; S.mapSel = null; render(false); return $('[name="coffee"]')?.focus({ preventScroll: true }); }
+  if (fm.dataset.form === 'catalog') { S.catQ = e.target.value; $('#cat-list').innerHTML = catList(); return; }
   const name = e.target.name, prev = S.draft[name]; S.draft[name] = e.target.value;
   if (name === 'brewer' && fm.dataset.form === 'brew') onBrewer(prev);
   if (name === 'method' && fm.dataset.form === 'brew') onMethod();

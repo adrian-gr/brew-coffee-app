@@ -389,3 +389,37 @@ button { cursor: pointer; }
 .plan-line { display: grid; gap: 2px; padding: 14px 16px; border-radius: 18px; background: var(--sunk); }
 .plan-line.on { background: var(--roast); color: var(--on-roast); } .plan-line.on .muted { color: var(--on-roast-mute); }
 .sheet .facts { font-size: .92em; }
+
+/* ---------- App catalog (spec: App catalog) ---------- */
+.cat-btn { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; margin: 12px 0 4px; padding: 12px 14px; border: 0; border-radius: 18px; background: var(--crema-tint); color: var(--ink); }
+.cat-btn svg { flex: none; width: 22px; height: 22px; fill: none; stroke: var(--crema-ink); stroke-width: 2; stroke-linecap: round; }
+.cat-btn > span { flex: 1; display: grid; } .cat-btn small { color: var(--mute); font-size: .82em; }
+.cat-btn.locked { background: var(--sunk); }
+.cat-search .field { margin-top: 4px; }
+
+/* ---------- Map (spec: Map of roasters and shops) ---------- */
+.map-tools { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: end; margin-top: 10px; }
+.map-tools .field { margin: 0; }
+.near-btn { display: inline-flex; align-items: center; gap: 6px; padding: 11px 14px; white-space: nowrap; }
+.near-btn svg { width: 16px; height: 16px; fill: currentColor; }
+.device.big .map-tools { grid-template-columns: 1fr; }
+.map { position: relative; margin: 12px 0 6px; border-radius: 24px; overflow: hidden; background: #E4EEF0; box-shadow: inset 0 0 0 1px var(--line); aspect-ratio: 482 / 330; }
+.map > svg { display: block; width: 100%; height: 100%; }
+.map .land { fill: var(--surface); stroke: var(--r2); stroke-width: 1.2; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.map .city { fill: var(--mute); font-family: var(--ui); }
+.map .me { fill: #2F6FD6; stroke: #fff; stroke-width: 1.2; } .map .me-halo { fill: rgba(47,111,214,.16); }
+.pin { position: absolute; width: 30px; height: 30px; margin: -30px 0 0 -15px; padding: 0; border: 0; background: none; display: grid; place-items: center; }
+.pin::before { content: ""; position: absolute; inset: 1px 3px 5px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); box-shadow: 0 4px 8px -3px rgba(31,22,18,.5); }
+.pin.roaster::before { background: var(--roast); } .pin.shop::before { background: var(--crema); }
+.pin svg { position: relative; width: 17px; height: 17px; margin-top: -4px; fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.pin.roaster svg { stroke: var(--crema); } .pin.shop svg { stroke: var(--roast); }
+.pin.sel { transform: scale(1.3); z-index: 2; } .pin.sel::before { box-shadow: 0 0 0 3px var(--surface), 0 6px 12px -3px rgba(31,22,18,.6); }
+.map-note { position: absolute; left: 12px; bottom: 8px; margin: 0; font-size: .72em; font-weight: 700; color: var(--mute); background: rgba(255,251,245,.85); padding: 2px 8px; border-radius: 999px; }
+.legend { display: flex; gap: 16px; margin: 0; font-size: .82em; color: var(--mute); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.lg { width: 11px; height: 11px; border-radius: 50%; } .lg.roaster { background: var(--roast); } .lg.shop { background: var(--crema); }
+.place-card { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; text-align: left; margin-top: 10px; padding: 12px 16px; border: 0; border-radius: 18px; background: var(--roast); color: var(--on-roast); }
+.place-card .muted { color: var(--on-roast-mute); }
+.offer { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 2px; border-bottom: 1px solid var(--line); }
+.small-btn { padding: 7px 14px; font-size: .88em; }
+.device[data-platform="ios"] .tabs button { padding-left: 2px; padding-right: 2px; }
