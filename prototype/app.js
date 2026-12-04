@@ -226,8 +226,12 @@ const PLACES = [
   { id: 'pl7', kind: 'shop', name: 'Tsarevets Coffee House', city: 'Veliko Tarnovo', address: '7 Example Hill', lon: 25.63, lat: 43.08, coffees: ['ethiopia guji hambela|northbound roasters'] },
   { id: 'pl8', kind: 'shop', name: 'Danube Coffee Lab', city: 'Ruse', address: '2 Sample Embankment', lon: 25.96, lat: 43.85, coffees: ['guatemala huehuetenango|northbound roasters', 'kenya nyeri aa|small batch co.'] },
 ];
-// Simplified outline of Bulgaria (lon, lat) projected to a 482 × 330 box. Not for navigation.
-const BG = [[22.68,44.21],[23.0,43.85],[23.6,43.8],[24.1,43.7],[24.6,43.7],[25.0,43.7],[25.4,43.62],[25.9,43.85],[26.1,43.98],[26.6,44.05],[27.0,44.13],[27.4,44.02],[27.7,43.95],[28.0,43.85],[28.58,43.75],[28.6,43.55],[28.45,43.4],[28.1,43.38],[27.95,43.2],[27.9,42.9],[27.75,42.7],[27.5,42.5],[27.7,42.35],[27.95,42.0],[28.02,41.98],[27.6,41.95],[27.2,42.05],[26.6,41.97],[26.35,41.75],[26.1,41.72],[25.6,41.32],[25.2,41.25],[24.8,41.4],[24.3,41.55],[23.6,41.4],[22.95,41.34],[22.95,41.6],[22.85,42.0],[22.37,42.3],[22.45,42.55],[22.65,42.85],[22.95,43.1],[22.75,43.3],[22.5,43.55],[22.36,43.85],[22.5,44.05]];
+// Bulgaria, its neighbours and rivers come from map-data.js (Natural Earth, public domain). Not for navigation.
+// Cities: [name, lon, lat, tier]; labels sit under the dot because pins point down onto it. Tier 1 shows at every zoom, tier 2 from 3×, tier 3 from 6×.
+const CITIES = [['Sofia', 23.32, 42.70, 1], ['Plovdiv', 24.75, 42.15, 1], ['Varna', 27.92, 43.21, 1], ['Burgas', 27.47, 42.51, 1], ['Ruse', 25.96, 43.85, 1],
+  ['Stara Zagora', 25.63, 42.43, 2], ['Pleven', 24.62, 43.42, 2], ['Veliko Tarnovo', 25.63, 43.08, 2], ['Blagoevgrad', 23.10, 42.02, 2], ['Shumen', 26.93, 43.27, 2], ['Haskovo', 25.56, 41.93, 2], ['Vidin', 22.88, 43.99, 2], ['Dobrich', 27.83, 43.57, 2], ['Sliven', 26.32, 42.68, 2],
+  ['Pernik', 23.04, 42.61, 2], ['Yambol', 26.51, 42.48, 3], ['Pazardzhik', 24.33, 42.19, 3], ['Gabrovo', 25.32, 42.87, 3], ['Vratsa', 23.55, 43.21, 3], ['Kardzhali', 25.37, 41.65, 3], ['Montana', 23.23, 43.41, 3], ['Lovech', 24.72, 43.14, 3], ['Smolyan', 24.70, 41.58, 3], ['Kyustendil', 22.69, 42.28, 3], ['Silistra', 27.26, 44.12, 3], ['Targovishte', 26.57, 43.25, 3], ['Razgrad', 26.52, 43.53, 3], ['Sandanski', 23.28, 41.57, 3], ['Bansko', 23.49, 41.84, 3], ['Nesebar', 27.73, 42.66, 3], ['Sozopol', 27.70, 42.42, 3]];
+const AREAS = [['Romania', 24.6, 44.25], ['Serbia', 22.25, 43.45], ['North Macedonia', 22.25, 41.5], ['Greece', 24.6, 41.15], ['Türkiye', 27.2, 41.45], ['Black Sea', 28.25, 42.75]];
 const proj = (lon, lat) => [(lon - 22.2) * 73, (44.4 - lat) * 100];
 const ME_AT = [23.32, 42.69]; // simulated location for Near me (Sofia)
 const km = (a, b) => { const R = 6371, r = x => x * Math.PI / 180, dLa = r(b[1] - a[1]), dLo = r(b[0] - a[0]); return 2 * R * Math.asin(Math.sqrt(Math.sin(dLa / 2) ** 2 + Math.cos(r(a[1])) * Math.cos(r(b[1])) * Math.sin(dLo / 2) ** 2)); };
@@ -273,10 +277,12 @@ function mapView() {
     const x = g.items[0];
     return `<button class="pin ${x.kind} ${S.mapSel === x.id ? 'sel' : ''}" ${st} data-a="selPlace" data-id="${x.id}" aria-label="${esc(x.name)}, ${x.kind}, ${esc(x.city)}" aria-pressed="${S.mapSel === x.id}"><svg viewBox="0 0 24 24" aria-hidden="true">${PIN[x.kind]}</svg></button>`;
   }).join('');
-  const cities = [['Sofia', 23.32, 42.70], ['Plovdiv', 24.75, 42.15], ['Varna', 27.92, 43.21], ['Burgas', 27.47, 42.51], ['Veliko Tarnovo', 25.63, 43.08], ['Ruse', 25.96, 43.85]];
   return `<div class="map" title="Drag to move · double-click to zoom in">
-    <svg viewBox="${vb.map(n => n.toFixed(2)).join(' ')}" aria-hidden="true"><path class="land" d="M${BG.map(c => proj(...c).map(n => n.toFixed(1)).join(' ')).join('L')}Z"/>
-      ${cities.map(([n, lo, la]) => { const [x, y] = proj(lo, la); return `<text x="${x + 6 / k}" y="${y + 12 / k}" class="city" font-size="${(9 / k).toFixed(2)}">${n}</text>`; }).join('')}
+    <svg viewBox="${vb.map(n => n.toFixed(2)).join(' ')}" aria-hidden="true">
+      <path class="near" d="${MAP_DATA.near}"/><path class="land" d="${MAP_DATA.bg}"/>
+      ${MAP_DATA.rivers.map(([n, d]) => `<path class="river ${n === 'Danube' ? 'big' : ''}" d="${d}"/>`).join('')}
+      ${S.mz <= 3 ? AREAS.map(([n, lo, la]) => { const [x, y] = proj(lo, la); return `<text x="${x}" y="${y}" class="area" text-anchor="middle" font-size="${(10 / k).toFixed(2)}">${n}</text>`; }).join('') : ''}
+      ${CITIES.filter(c => S.mz >= [0, 1, 3, 6][c[3]]).map(([n, lo, la, t]) => { const [x, y] = proj(lo, la), f = (t === 1 ? 11 : 10) / k, under = groups.some(g => g.items.length > 1 && Math.hypot(g.px - x, g.py - y) * k < 20) ? 22 / k : 0; return `<circle cx="${x}" cy="${y}" r="${((t === 1 ? 2.6 : 2) / k).toFixed(2)}" class="dot"/><text x="${x.toFixed(2)}" y="${(y + under + f * 1.25).toFixed(2)}" text-anchor="middle" class="city t${t}" font-size="${f.toFixed(2)}">${n}</text>`; }).join('')}
       ${S.near ? `<circle cx="${ux}" cy="${uy}" r="${(12 / k).toFixed(2)}" class="me-halo"/><circle cx="${ux}" cy="${uy}" r="${(5 / k).toFixed(2)}" class="me"/>` : ''}</svg>
     ${pins}
     <div class="zoom"><button data-a="zoom" data-v="in" aria-label="Zoom in" ${S.mz >= ZMAX ? 'disabled' : ''}>+</button><button data-a="zoom" data-v="out" aria-label="Zoom out" ${S.mz <= 1 ? 'disabled' : ''}>−</button></div>
@@ -323,8 +329,8 @@ const postCard = p => `<article class="post">
 const avatar = () => S.acct === 'none' ? '' : `<button class="av" data-a="openAccount" aria-label="Account: ${esc(ME.name)}">${ME.name[0]}</button>`;
 // Shared by the brew report and a shared brew.
 const statsOf = (x, yl) => [['Dose', x.dose ? `${x.dose} g` : '—'], [yl, x.yield ? `${x.yield} g` : '—'], ['Time', x.time ? fmtDur(+x.time) : '—'], ['Temp', x.temp ? `${x.temp} °C` : '—']];
-const heroBlock = (k, title, m, x, yl) => `<section class="hero">
-        <p class="hero-k">${esc(k)}</p>
+const heroBlock = (k, title, m, x, yl, corner = '') => `<section class="hero">
+        <div class="hero-top"><p class="hero-k">${esc(k)}</p>${corner}</div>
         <h1 class="hero-t">${title}</h1>
         <p class="hero-m">${m}</p>
         <p class="hero-ratio"><span>${ratio(x.dose, x.yield) || '—'}</span><small>brew ratio</small></p>
@@ -422,19 +428,17 @@ const SCREENS = {
         <label class="field"><span class="sr">Comment</span><textarea name="text" rows="2" placeholder="Add a comment as ${esc(ME.name)}" ${inv('comment')}>${esc(S.cText || '')}</textarea></label>
         <div class="cmt-bar"><span class="muted small mono" id="cm-n" aria-live="polite">${len}/${CMAX}</span><button class="btn">Post</button></div>${err('comment')}
       </form></section>`;
-    // Reactions close the post: the reader reacts after reading it, right before the comments.
-    const verdict = `<section class="verdict" aria-label="Reactions"><p class="verdict-q">${own ? 'Reactions to your ' + (p.kind === 'brew' ? 'brew' : 'recipe') : `Do you like this ${p.kind === 'brew' ? 'brew' : 'recipe'}?`}</p>${reactRow(p)}</section>`;
-    const tail = verdict + comments + (own ? `<button class="btn ghost danger-ink full" data-a="askDeletePost">Delete post</button>`
+    const tail = comments + (own ? `<button class="btn ghost danger-ink full" data-a="askDeletePost">Delete post</button>`
       : `<div class="row"><button class="link" data-a="report">Report post</button><button class="link danger-link" data-a="askBlock">Block ${esc(p.byName)}</button></div>`);
     if (p.kind === 'brew') return `${bar('', true, authorStrip(p))}
-      ${heroBlock(p.roaster || 'Shared brew', esc(p.coffee), `by ${byLine(p)}`, p, p.yLabel)}
+      ${heroBlock(p.roaster || 'Shared brew', esc(p.coffee), `by ${byLine(p)}`, p, p.yLabel, reactRow(p))}
       ${tastingBlock(p)}
       ${p.notes ? `<p class="words">${esc(p.notes)}</p>` : ''}
       <h2 class="day">Coffee</h2>${facts([['Origin', p.origin], ['Process', p.process], ['Roast level', p.roastLevel]])}
       <h2 class="day">Equipment</h2>${facts([['Brew method', p.method], ['Brewer', p.brewer], ['Basket', p.basket], ['Grinder', [p.grinder, p.grind].filter(Boolean).join(' · ')]])}
       ${tail}`;
     return `${bar('', true, authorStrip(p))}
-      ${heroBlock('Recipe · ' + p.method, esc(p.title), `by ${byLine(p)}`, p, 'Water')}
+      ${heroBlock('Recipe · ' + p.method, esc(p.title), `by ${byLine(p)}`, p, 'Water', reactRow(p))}
       ${facts([['Coffee', p.coffee], ['Grind', p.grind]])}
       ${p.steps ? `<h2 class="day">Steps</h2><ol class="steps">${p.steps.split('\n').filter(Boolean).map(l => `<li>${esc(l)}</li>`).join('')}</ol>` : ''}
       ${tail}`;
