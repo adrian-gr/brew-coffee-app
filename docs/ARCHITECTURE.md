@@ -14,9 +14,9 @@ A single React Native mobile app built with Expo (managed workflow, TypeScript).
 
 Fields are defined in [Product Requirements](PRODUCT_REQUIREMENTS.md#catalog-fields). Relationships:
 
-- A brew report references one Coffee and one Brew method, and optionally one Grinder, Coffee machine, Basket, and Brewer / dripper.
-- A Coffee optionally references one Roaster; a Basket optionally references one Coffee machine.
-- Catalog items carry an archived flag, so items used by reports are archived instead of deleted ([delete rule](PRODUCT_REQUIREMENTS.md#managing-catalog-items)).
+- A brew report references one Coffee and one Brew method, and optionally one Grinder, Brewer, and Basket (only with an espresso-machine Brewer).
+- A Coffee optionally references one Roaster; a Brewer optionally references a default Brew method; a Basket references one Brewer of kind espresso machine.
+- Catalog items carry an archived flag, so items in use (by brew reports or other catalog items) are archived instead of deleted ([delete rule](PRODUCT_REQUIREMENTS.md#managing-catalog-items)).
 
 ## Structure and dependency direction
 
